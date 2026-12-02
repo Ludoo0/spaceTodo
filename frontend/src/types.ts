@@ -10,25 +10,22 @@ export interface Space {
   color: string;
   icon: string;
   position: number;
-  noteLayout: "grid" | "free";
 }
 
-export interface Todo {
+export type ItemKind = "inbox" | "task" | "someday" | "note";
+
+export interface Item {
   id: string;
+  ownerId: string;
+  spaceId: string | null;
+  kind: ItemKind;
   title: string;
+  body: string | null;
   done: boolean;
   priority: boolean;
   position: number;
-  spaceId: string;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
   space?: Pick<Space, "id" | "name" | "color" | "icon">;
-}
-
-export interface Note {
-  id: string;
-  content: string;
-  color: string;
-  x: number;
-  y: number;
-  rotation: number;
-  spaceId: string;
 }

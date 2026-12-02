@@ -1,16 +1,30 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "@/api";
 import TodoList from "@/components/TodoList";
-import type { Todo } from "@/types";
+import { ITEMS_CHANGED, useWindowEvents } from "@/lib/itemsEvents";
+import type { Item } from "@/types";
 
 export default function Home() {
-  const [todos, setTodos] = useState<Todo[]>([]);
+  const [items, setItems] = useState<Item[]>([]);
+  const [inboxCount, setInboxCount] = useState(0);
 
-  const load = useCallback(() => api.todos.priority().then(setTodos), []);
+  const load = useCallback(() => {
+    api.items
+      .priority()
+      .then(setItems)
+      .catch(() => {});
+    api.items
+      .list({ kind: "inbox" })
+      .then((list) => setInboxCount(list.length))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  useWindowEvents([ITEMS_CHANGED], load);
 
   return (
     <div className="page">
@@ -18,22 +32,30 @@ export default function Home() {
         <p className="eyebrow-plain">Übersicht</p>
         <h1>Was heute wichtig ist</h1>
         <p className="page-sub">
-          Alle Todos, die du in deinen Spaces mit einem Stern markiert hast,
+          Alle Aufgaben, die du in deinen Spaces mit einem Stern markiert hast,
           laufen hier zusammen.
         </p>
       </header>
 
+      {inboxCount > 0 && (
+        <Link to="/inbox" className="inbox-banner">
+          <span className="inbox-banner-count">{inboxCount}</span>
+          <span>
+            {inboxCount === 1 ? "Eintrag" : "Einträge"} im Eingang &ndash; jetzt
+            sortieren →
+          </span>
+        </Link>
+      )}
+
       <TodoList
-        todos={todos}
+        items={items}
         showSpaceTag
-        emptyLabel="Noch keine priorisierten Todos. Markiere in einem Space ein Todo mit ★, damit es hier erscheint."
-        onToggleDone={(t) =>
-          api.todos.update(t.id, { done: !t.done }).then(load)
-        }
+        emptyLabel="Noch keine priorisierten Aufgaben. Markiere in einem Space eine Aufgabe mit ★, damit sie hier erscheint."
+        onToggleDone={(t) => api.items.update(t.id, { done: !t.done })}
         onTogglePriority={(t) =>
-          api.todos.update(t.id, { priority: !t.priority }).then(load)
+          api.items.update(t.id, { priority: !t.priority })
         }
-        onRemove={(t) => api.todos.remove(t.id).then(load)}
+        onRemove={(t) => api.items.remove(t.id)}
       />
     </div>
   );

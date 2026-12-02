@@ -1,79 +1,79 @@
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { api } from "../api";
-import StickyNotes from "../components/StickyNotes";
-import TodoList from "../components/TodoList";
-import type { Note, Space, Todo } from "../types";
-import { debounce } from "../utils/debounce";
-import { debounceManager } from "../utils/debounceManager";
+import { useParams, useSearchParams } from "react-router-dom";
+import { api } from "@/api";
+import NoteList from "@/components/NoteList";
+import TodoList from "@/components/TodoList";
+import {
+  ITEMS_CHANGED,
+  SPACES_CHANGED,
+  useWindowEvents,
+} from "@/lib/itemsEvents";
+import type { Item, Space } from "@/types";
+
+const TABS = [
+  { key: "tasks", kind: "task", label: "Aufgaben" },
+  { key: "someday", kind: "someday", label: "Vielleicht" },
+  { key: "notes", kind: "note", label: "Notizen" },
+] as const;
+
+type TabKey = (typeof TABS)[number]["key"];
+
+function isTabKey(value: string | null): value is TabKey {
+  return TABS.some((t) => t.key === value);
+}
 
 export default function SpacePage() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [space, setSpace] = useState<Space | null>(null);
-  const [todos, setTodos] = useState<Todo[]>([]);
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [noteUpdateQueue] = useState(() => new Map<string, Partial<Note>>());
-  const [debouncedNoteUpdates] = useState(
-    () => new Map<string, ReturnType<typeof debounce>>(),
-  );
+  const [items, setItems] = useState<Item[]>([]);
 
-  const loadTodos = useCallback(() => {
-    if (id) api.todos.listForSpace(id).then(setTodos);
-  }, [id]);
-  const loadNotes = useCallback(() => {
-    if (id) api.notes.listForSpace(id).then(setNotes);
-  }, [id]);
+  const tabParam = searchParams.get("tab");
+  const tab: TabKey = isTabKey(tabParam) ? tabParam : "tasks";
 
-  useEffect(() => {
+  const loadSpace = useCallback(() => {
     if (!id) return;
     api.spaces
       .list()
-      .then((spaces) => setSpace(spaces.find((s) => s.id === id) || null));
-    loadTodos();
-    loadNotes();
-  }, [id, loadNotes, loadTodos]);
+      .then((spaces) => setSpace(spaces.find((s) => s.id === id) || null))
+      .catch(() => {});
+  }, [id]);
 
-  // Cleanup debounced operations on unmount
+  // One request for all kinds; split client-side (keeps server ordering).
+  const loadItems = useCallback(() => {
+    if (!id) return;
+    api.items
+      .list({ spaceId: id })
+      .then(setItems)
+      .catch(() => {});
+  }, [id]);
+
   useEffect(() => {
-    return () => {
-      // Flush all pending note updates
-      for (const debouncedFn of debouncedNoteUpdates.values()) {
-        debouncedFn.flush();
-      }
-      debouncedNoteUpdates.clear();
-      noteUpdateQueue.clear();
-    };
-  }, [debouncedNoteUpdates, noteUpdateQueue]);
+    setItems([]);
+    loadSpace();
+    loadItems();
+  }, [loadSpace, loadItems]);
 
-  function getOrCreateDebouncedNoteUpdate(noteId: string) {
-    const existing = debouncedNoteUpdates.get(noteId);
-    if (existing) return existing;
-
-    const debouncedFn = debounce(() => {
-      const patch = noteUpdateQueue.get(noteId);
-      if (patch && Object.keys(patch).length > 0) {
-        api.notes.update(noteId, patch).catch(console.error);
-        noteUpdateQueue.delete(noteId);
-      }
-    }, 500);
-
-    debouncedNoteUpdates.set(noteId, debouncedFn);
-
-    // Register with global manager for page unload
-    debounceManager.register({
-      id: `note-update-${noteId}`,
-      flush: () => debouncedFn.flush(),
-    });
-    return debouncedFn;
-  }
-
-  function changeLayout(layout: "grid" | "free") {
-    if (!space) return;
-    setSpace({ ...space, noteLayout: layout });
-    api.spaces.update(space.id, { noteLayout: layout });
-  }
+  useWindowEvents([ITEMS_CHANGED], loadItems);
+  useWindowEvents([SPACES_CHANGED], loadSpace);
 
   if (!id) return null;
+
+  const tasks = items.filter((i) => i.kind === "task");
+  const someday = items.filter((i) => i.kind === "someday");
+  const notes = items.filter((i) => i.kind === "note");
+  const counts: Record<TabKey, number> = {
+    tasks: tasks.filter((t) => !t.done).length,
+    someday: someday.length,
+    notes: notes.length,
+  };
+
+  function selectTab(key: TabKey) {
+    const next = new URLSearchParams(searchParams);
+    if (key === "tasks") next.delete("tab");
+    else next.set("tab", key);
+    setSearchParams(next, { replace: true });
+  }
 
   return (
     <div
@@ -85,46 +85,64 @@ export default function SpacePage() {
         <h1>{space?.name || "…"}</h1>
       </header>
 
-      <section className="space-section">
-        <h2 className="section-title">Todos</h2>
-        <TodoList
-          todos={todos}
-          onAdd={(title) => api.todos.create(id, title).then(loadTodos)}
-          onToggleDone={(t) =>
-            api.todos.update(t.id, { done: !t.done }).then(loadTodos)
-          }
-          onTogglePriority={(t) =>
-            api.todos.update(t.id, { priority: !t.priority }).then(loadTodos)
-          }
-          onRemove={(t) => api.todos.remove(t.id).then(loadTodos)}
-          emptyLabel="Noch keine Todos in diesem Space."
-        />
-      </section>
+      <div className="tabs" role="tablist" aria-label="Bereiche im Space">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            className={`tab${tab === t.key ? " active" : ""}`}
+            onClick={() => selectTab(t.key)}
+          >
+            {t.label}
+            {counts[t.key] > 0 && (
+              <span className="tab-count">{counts[t.key]}</span>
+            )}
+          </button>
+        ))}
+      </div>
 
-      <section className="space-section">
-        <StickyNotes
-          notes={notes}
-          layout={space?.noteLayout || "grid"}
-          onLayoutChange={changeLayout}
-          onAdd={(color) => api.notes.create(id, { color }).then(loadNotes)}
-          onChange={(note, patch) => {
-            // Update UI immediately (optimistic update)
-            setNotes((prev) =>
-              prev.map((n) => (n.id === note.id ? { ...n, ...patch } : n)),
-            );
-            // Queue the patch and debounce the API call
-            const existing = noteUpdateQueue.get(note.id) || {};
-            noteUpdateQueue.set(note.id, { ...existing, ...patch });
-            const debouncedUpdate = getOrCreateDebouncedNoteUpdate(note.id);
-            debouncedUpdate();
-          }}
-          onDragEnd={(note) => {
-            // Flush immediately after dragging ends for better UX
-            const debouncedUpdate = debouncedNoteUpdates.get(note.id);
-            debouncedUpdate?.flush();
-          }}
-          onRemove={(note) => api.notes.remove(note.id).then(loadNotes)}
-        />
+      <section className="space-section" role="tabpanel">
+        {tab === "tasks" && (
+          <TodoList
+            items={tasks}
+            addPlaceholder="Neue Aufgabe …"
+            onAdd={(title) =>
+              api.items.create({ title, kind: "task", spaceId: id })
+            }
+            onToggleDone={(t) => api.items.update(t.id, { done: !t.done })}
+            onTogglePriority={(t) =>
+              api.items.update(t.id, { priority: !t.priority })
+            }
+            onRemove={(t) => api.items.remove(t.id)}
+            emptyLabel="Noch keine Aufgaben in diesem Space."
+          />
+        )}
+
+        {tab === "someday" && (
+          <TodoList
+            items={someday}
+            addPlaceholder="Irgendwann mal …"
+            onAdd={(title) =>
+              api.items.create({ title, kind: "someday", spaceId: id })
+            }
+            onPromote={(t) => api.items.update(t.id, { kind: "task" })}
+            onRemove={(t) => api.items.remove(t.id)}
+            emptyLabel="Nichts auf der Vielleicht-Liste. Ideen für später kannst du hier parken."
+          />
+        )}
+
+        {tab === "notes" && (
+          <NoteList
+            notes={notes}
+            onAdd={(title) =>
+              api.items.create({ title, kind: "note", spaceId: id })
+            }
+            onSave={(note, data) => api.items.update(note.id, data)}
+            onRemove={(note) => api.items.remove(note.id)}
+          />
+        )}
       </section>
     </div>
   );

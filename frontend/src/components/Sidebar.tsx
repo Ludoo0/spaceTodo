@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { api } from "@/api";
+import {
+  ITEMS_CHANGED,
+  SPACES_CHANGED,
+  useWindowEvents,
+} from "@/lib/itemsEvents";
 import type { Space, User } from "@/types";
 
 const PALETTE = [
@@ -24,14 +29,36 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
   const [name, setName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
+
+  const [inboxCount, setInboxCount] = useState(0);
   const location = useLocation();
   const navigate = useNavigate();
 
-  const load = useCallback(() => api.spaces.list().then(setSpaces), []);
+  const load = useCallback(
+    () =>
+      api.spaces
+        .list()
+        .then(setSpaces)
+        .catch(() => {}),
+    [],
+  );
+  const loadInboxCount = useCallback(
+    () =>
+      api.items
+        .list({ kind: "inbox" })
+        .then((items) => setInboxCount(items.length))
+        .catch(() => {}),
+    [],
+  );
 
   useEffect(() => {
     load();
-  }, [load]);
+    loadInboxCount();
+  }, [load, loadInboxCount]);
+
+  // api.spaces/api.items mutations broadcast these events.
+  useWindowEvents([SPACES_CHANGED], load);
+  useWindowEvents([ITEMS_CHANGED], loadInboxCount);
 
   async function createSpace(e: React.FormEvent) {
     e.preventDefault();
@@ -40,7 +67,6 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
     await api.spaces.create({ name: name.trim(), color });
     setName("");
     setAdding(false);
-    load();
   }
 
   function startEdit(space: Space) {
@@ -55,7 +81,6 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
     setEditingId(null);
     if (trimmed) {
       await api.spaces.update(id, { name: trimmed });
-      load();
     }
   }
 
@@ -72,19 +97,17 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
       api.spaces.update(a.id, { position: target }),
       api.spaces.update(b.id, { position: index }),
     ]);
-    load();
   }
 
   async function removeSpace(space: Space) {
     const ok = window.confirm(
-      `"${space.name}" wirklich löschen? Alle Todos und Notizen darin gehen unwiderruflich verloren.`,
+      `"${space.name}" wirklich löschen? Alle Aufgaben, Vielleicht-Einträge und Notizen darin gehen unwiderruflich verloren.`,
     );
     if (!ok) return;
     await api.spaces.remove(space.id);
     if (location.pathname === `/space/${space.id}`) {
       navigate("/");
     }
-    load();
   }
 
   return (
@@ -103,6 +126,31 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
         }
       >
         Übersicht
+      </NavLink>
+
+      <NavLink
+        to="/inbox"
+        onClick={onNavigate}
+        className={({ isActive }) =>
+          `nav-item nav-inbox${isActive ? " active" : ""}`
+        }
+      >
+        Eingang
+        {inboxCount > 0 && (
+          <span className="nav-badge" title={`${inboxCount} unsortiert`}>
+            {inboxCount}
+          </span>
+        )}
+      </NavLink>
+
+      <NavLink
+        to="/capture"
+        onClick={onNavigate}
+        className={({ isActive }) =>
+          `nav-item nav-capture${isActive ? " active" : ""}`
+        }
+      >
+        Erfassen
       </NavLink>
 
       <div className="sidebar-label">Deine Bereiche</div>

@@ -1,3 +1,16 @@
+import { notifyItemsChanged, notifySpacesChanged } from "@/lib/itemsEvents";
+import type { Item, ItemKind, Space } from "@/types";
+
+export type ItemPatch = Partial<{
+  title: string;
+  body: string | null;
+  kind: ItemKind;
+  spaceId: string | null;
+  done: boolean;
+  priority: boolean;
+  position: number;
+}>;
+
 let csrfToken: string | null = null;
 
 async function fetchCsrfToken(): Promise<string> {
@@ -65,6 +78,13 @@ async function request<T>(
   return res.json();
 }
 
+/** Run a mutation and broadcast an event afterwards so other views refresh. */
+async function notifying<T>(promise: Promise<T>, notify: () => void) {
+  const result = await promise;
+  notify();
+  return result;
+}
+
 export const api = {
   me: () =>
     request<{ id: string; email: string | null; name: string | null }>(
@@ -73,12 +93,15 @@ export const api = {
   logout: () => request("/auth/logout", { method: "POST" }),
 
   spaces: {
-    list: () => request<import("./types").Space[]>("/api/spaces"),
+    list: () => request<Space[]>("/api/spaces"),
     create: (data: { name: string; color?: string; icon?: string }) =>
-      request<import("./types").Space>("/api/spaces", {
-        method: "POST",
-        body: JSON.stringify(data),
-      }),
+      notifying(
+        request<Space>("/api/spaces", {
+          method: "POST",
+          body: JSON.stringify(data),
+        }),
+        notifySpacesChanged,
+      ),
     update: (
       id: string,
       data: Partial<{
@@ -86,69 +109,60 @@ export const api = {
         color: string;
         icon: string;
         position: number;
-        noteLayout: string;
       }>,
     ) =>
-      request<import("./types").Space>(`/api/spaces/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify(data),
-      }),
+      notifying(
+        request<Space>(`/api/spaces/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify(data),
+        }),
+        notifySpacesChanged,
+      ),
     remove: (id: string) =>
-      request<void>(`/api/spaces/${id}`, { method: "DELETE" }),
+      // Deleting a space also deletes its items.
+      notifying(
+        request<void>(`/api/spaces/${id}`, { method: "DELETE" }),
+        () => {
+          notifySpacesChanged();
+          notifyItemsChanged();
+        },
+      ),
   },
 
-  todos: {
-    priority: () => request<import("./types").Todo[]>("/api/todos/priority"),
-    listForSpace: (spaceId: string) =>
-      request<import("./types").Todo[]>(`/api/todos/space/${spaceId}`),
-    create: (spaceId: string, title: string) =>
-      request<import("./types").Todo>(`/api/todos/space/${spaceId}`, {
-        method: "POST",
-        body: JSON.stringify({ title }),
-      }),
-    update: (
-      id: string,
-      data: Partial<{
-        title: string;
-        done: boolean;
-        priority: boolean;
-        position: number;
-      }>,
-    ) =>
-      request<import("./types").Todo>(`/api/todos/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify(data),
-      }),
+  items: {
+    list: (params?: { kind?: ItemKind; spaceId?: string }) => {
+      const qs = new URLSearchParams();
+      if (params?.kind) qs.set("kind", params.kind);
+      if (params?.spaceId) qs.set("spaceId", params.spaceId);
+      const query = qs.toString();
+      return request<Item[]>(`/api/items${query ? `?${query}` : ""}`);
+    },
+    priority: () => request<Item[]>("/api/items/priority"),
+    create: (data: {
+      title: string;
+      body?: string | null;
+      kind?: ItemKind;
+      spaceId?: string | null;
+    }) =>
+      notifying(
+        request<Item>("/api/items", {
+          method: "POST",
+          body: JSON.stringify(data),
+        }),
+        notifyItemsChanged,
+      ),
+    update: (id: string, data: ItemPatch) =>
+      notifying(
+        request<Item>(`/api/items/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify(data),
+        }),
+        notifyItemsChanged,
+      ),
     remove: (id: string) =>
-      request<void>(`/api/todos/${id}`, { method: "DELETE" }),
-  },
-
-  notes: {
-    listForSpace: (spaceId: string) =>
-      request<import("./types").Note[]>(`/api/notes/space/${spaceId}`),
-    create: (
-      spaceId: string,
-      data: Partial<{ content: string; color: string; x: number; y: number }>,
-    ) =>
-      request<import("./types").Note>(`/api/notes/space/${spaceId}`, {
-        method: "POST",
-        body: JSON.stringify(data),
-      }),
-    update: (
-      id: string,
-      data: Partial<{
-        content: string;
-        color: string;
-        x: number;
-        y: number;
-        rotation: number;
-      }>,
-    ) =>
-      request<import("./types").Note>(`/api/notes/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify(data),
-      }),
-    remove: (id: string) =>
-      request<void>(`/api/notes/${id}`, { method: "DELETE" }),
+      notifying(
+        request<void>(`/api/items/${id}`, { method: "DELETE" }),
+        notifyItemsChanged,
+      ),
   },
 };

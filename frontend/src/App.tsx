@@ -1,14 +1,18 @@
 import { useEffect, useState } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import { api } from "@/api";
+import QuickCapture from "@/components/QuickCapture";
 import Sidebar from "@/components/Sidebar";
+import Capture from "@/pages/Capture";
 import Home from "@/pages/Home";
+import Inbox from "@/pages/Inbox";
 import SpacePage from "@/pages/SpacePage";
 import type { User } from "@/types";
 
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const location = useLocation();
 
   useEffect(() => {
     api
@@ -27,7 +31,7 @@ export default function App() {
         <div className="login-card">
           <h1>SpaceTodo</h1>
           <p>
-            Ein ruhiger Ort für deine Todos und Notizen &mdash; sortiert nach
+            Ein ruhiger Ort für deine Aufgaben und Notizen &mdash; sortiert nach
             Lebensbereich.
           </p>
           <a className="btn btn-primary" href="/auth/login">
@@ -65,8 +69,11 @@ export default function App() {
       />
 
       <main className="content">
+        {location.pathname !== "/capture" && <QuickCapture />}
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/inbox" element={<Inbox />} />
+          <Route path="/capture" element={<Capture />} />
           <Route path="/space/:id" element={<SpacePage />} />
         </Routes>
       </main>

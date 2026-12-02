@@ -1,24 +1,31 @@
 import { useState } from "react";
-import type { Todo } from "@/types";
+import type { Item } from "@/types";
 
 interface Props {
-  todos: Todo[];
+  items: Item[];
   onAdd?: (title: string) => void;
-  onToggleDone: (todo: Todo) => void;
-  onTogglePriority: (todo: Todo) => void;
-  onRemove: (todo: Todo) => void;
+  /** Without this the done-checkbox is hidden (e.g. for "Vielleicht"). */
+  onToggleDone?: (item: Item) => void;
+  /** Without this the priority star is hidden. */
+  onTogglePriority?: (item: Item) => void;
+  /** Optional "→ Aufgabe" action (used for "Vielleicht" items). */
+  onPromote?: (item: Item) => void;
+  onRemove: (item: Item) => void;
   showSpaceTag?: boolean;
   emptyLabel?: string;
+  addPlaceholder?: string;
 }
 
 export default function TodoList({
-  todos,
+  items,
   onAdd,
   onToggleDone,
   onTogglePriority,
+  onPromote,
   onRemove,
   showSpaceTag,
   emptyLabel,
+  addPlaceholder,
 }: Props) {
   const [draft, setDraft] = useState("");
 
@@ -34,7 +41,7 @@ export default function TodoList({
       {onAdd && (
         <form className="todo-add-row" onSubmit={submit}>
           <input
-            placeholder="Neues Todo …"
+            placeholder={addPlaceholder || "Neue Aufgabe …"}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
           />
@@ -44,21 +51,23 @@ export default function TodoList({
         </form>
       )}
 
-      {todos.length === 0 && (
-        <p className="empty-hint">{emptyLabel || "Keine Todos."}</p>
+      {items.length === 0 && (
+        <p className="empty-hint">{emptyLabel || "Keine Aufgaben."}</p>
       )}
 
       <ul className="todo-list">
-        {todos.map((t) => (
+        {items.map((t) => (
           <li key={t.id} className={`todo-row${t.done ? " done" : ""}`}>
-            <button
-              type="button"
-              className="todo-check"
-              aria-label="erledigt umschalten"
-              onClick={() => onToggleDone(t)}
-            >
-              {t.done ? "✓" : ""}
-            </button>
+            {onToggleDone && (
+              <button
+                type="button"
+                className="todo-check"
+                aria-label="erledigt umschalten"
+                onClick={() => onToggleDone(t)}
+              >
+                {t.done ? "✓" : ""}
+              </button>
+            )}
             <span className="todo-title">{t.title}</span>
             {showSpaceTag && t.space && (
               <span
@@ -70,14 +79,26 @@ export default function TodoList({
                 {t.space.name}
               </span>
             )}
-            <button
-              type="button"
-              className={`todo-star${t.priority ? " active" : ""}`}
-              title="Priorität umschalten"
-              onClick={() => onTogglePriority(t)}
-            >
-              ★
-            </button>
+            {onPromote && (
+              <button
+                type="button"
+                className="todo-promote"
+                title="Zur Aufgabe machen"
+                onClick={() => onPromote(t)}
+              >
+                → Aufgabe
+              </button>
+            )}
+            {onTogglePriority && (
+              <button
+                type="button"
+                className={`todo-star${t.priority ? " active" : ""}`}
+                title="Priorität umschalten"
+                onClick={() => onTogglePriority(t)}
+              >
+                ★
+              </button>
+            )}
             <button
               type="button"
               className="todo-remove"
