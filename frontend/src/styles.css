@@ -438,7 +438,8 @@ a {
   flex: 1;
   min-width: 0;
   font-size: 0.98rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .todo-row.done .todo-title {
@@ -650,7 +651,8 @@ kbd {
   padding: 0.6rem 0.2rem;
   border-bottom: 1px solid var(--paper-line);
   font-size: 1rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .capture-recent-check {
@@ -708,7 +710,8 @@ kbd {
   font-family: var(--font-body);
   font-size: 1rem;
   color: var(--text-dark);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
   cursor: text;
 }
 
@@ -927,12 +930,14 @@ kbd {
 .note-title {
   font-weight: 600;
   font-size: 0.98rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .note-body {
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
   font-size: 0.92rem;
   line-height: 1.5;
   color: #4d4b40;
@@ -1286,7 +1291,8 @@ button.todo-due:hover {
   font-family: var(--font-display);
   font-size: 1.9rem;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .review-spaces {
@@ -1607,15 +1613,16 @@ button.todo-due:hover {
     transform: translateX(-100%);
     transition: transform 0.25s ease;
     z-index: 50;
-    box-shadow: 10px 0 30px rgba(0, 0, 0, 0.4);
   }
 
   .sidebar.open {
     transform: translateX(0);
+    box-shadow: 10px 0 30px rgba(0, 0, 0, 0.4);
   }
 
   .content {
     padding-top: 3.4rem;
+    min-height: 100dvh;
   }
 
   .page {
