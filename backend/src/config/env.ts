@@ -17,6 +17,10 @@ const envSchema = z.object({
   OIDC_REDIRECT_URI: z.url(),
   OIDC_SCOPES: z.string().optional().default("openid profile email"),
   PORT: z.coerce.number().optional().default(4000),
+  // Web Push (optional): generate with `bunx web-push generate-vapid-keys`
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().optional().default("mailto:admin@localhost"),
 });
 
 export const env = envSchema.parse(process.env);

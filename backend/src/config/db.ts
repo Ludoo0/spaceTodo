@@ -16,6 +16,7 @@ export class User extends Model {
   declare reviewTime: string;
   declare timezone: string;
   declare lastReviewAt: Date | null;
+  declare lastReviewReminderFor: string | null;
   declare createdAt: Date;
   declare spaces?: Space[];
 }
@@ -59,6 +60,11 @@ User.init(
     },
     lastReviewAt: {
       type: DataTypes.DATE,
+      allowNull: true,
+    },
+    // Local date ("YYYY-MM-DD") of the review slot the last reminder was sent for
+    lastReviewReminderFor: {
+      type: DataTypes.STRING(10),
       allowNull: true,
     },
     createdAt: {
@@ -156,6 +162,7 @@ export class Item extends Model {
   declare position: number;
   declare dueDate: string | null;
   declare dueTime: string | null;
+  declare remindedAt: Date | null;
   declare createdAt: Date;
   declare updatedAt: Date;
   declare completedAt: Date | null;
@@ -241,6 +248,11 @@ Item.init(
       type: DataTypes.STRING(5),
       allowNull: true,
     },
+    // When the push reminder for dueDate + dueTime was sent
+    remindedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
   },
   {
     sequelize,
@@ -248,6 +260,65 @@ Item.init(
     tableName: "Item",
     timestamps: false,
     indexes: [{ fields: ["ownerId", "kind"] }, { fields: ["spaceId", "kind"] }],
+  },
+);
+
+// PushSubscription Model: one per device/browser that allowed notifications
+export class PushSubscription extends Model {
+  declare id: string;
+  declare userId: string;
+  declare endpoint: string;
+  declare p256dh: string;
+  declare auth: string;
+  declare userAgent: string | null;
+  declare createdAt: Date;
+}
+
+PushSubscription.init(
+  {
+    id: {
+      type: DataTypes.STRING,
+      primaryKey: true,
+      allowNull: false,
+    },
+    userId: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      references: {
+        model: User,
+        key: "id",
+      },
+      onDelete: "CASCADE",
+      onUpdate: "CASCADE",
+    },
+    endpoint: {
+      type: DataTypes.TEXT,
+      allowNull: false,
+      unique: true,
+    },
+    p256dh: {
+      type: DataTypes.STRING,
+      allowNull: false,
+    },
+    auth: {
+      type: DataTypes.STRING,
+      allowNull: false,
+    },
+    userAgent: {
+      type: DataTypes.STRING(512),
+      allowNull: true,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
+    },
+  },
+  {
+    sequelize,
+    modelName: "PushSubscription",
+    tableName: "PushSubscription",
+    timestamps: false,
   },
 );
 
@@ -260,3 +331,9 @@ Item.belongsTo(User, { foreignKey: "ownerId", as: "owner" });
 
 Space.hasMany(Item, { foreignKey: "spaceId", as: "items" });
 Item.belongsTo(Space, { foreignKey: "spaceId", as: "space" });
+
+User.hasMany(PushSubscription, {
+  foreignKey: "userId",
+  as: "pushSubscriptions",
+});
+PushSubscription.belongsTo(User, { foreignKey: "userId", as: "user" });

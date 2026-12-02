@@ -1753,3 +1753,16 @@ button.todo-due:hover {
     padding: 1.1rem 1rem 1.2rem;
   }
 }
+
+/* --- push settings --- */
+
+.push-status {
+  margin-right: auto;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--teal);
+}
+
+.push-message {
+  margin: 0.8rem 0 0;
+}

@@ -184,6 +184,9 @@ router.patch("/:id", async (req, res) => {
     spaceId,
     dueDate,
     dueTime,
+    ...(dueDate !== item.dueDate || dueTime !== item.dueTime
+      ? { remindedAt: null }
+      : {}),
     ...(priority !== undefined ? { priority } : {}),
     ...(done !== undefined && done !== item.done
       ? { done, completedAt: done ? new Date() : null }

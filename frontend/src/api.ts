@@ -177,6 +177,25 @@ export const api = {
       ),
   },
 
+  push: {
+    config: () =>
+      request<{ enabled: boolean; publicKey: string | null }>(
+        "/api/push/config",
+      ),
+    subscribe: (subscription: PushSubscriptionJSON) =>
+      request<{ ok: true }>("/api/push/subscribe", {
+        method: "POST",
+        body: JSON.stringify(subscription),
+      }),
+    unsubscribe: (endpoint: string) =>
+      request<void>("/api/push/unsubscribe", {
+        method: "POST",
+        body: JSON.stringify({ endpoint }),
+      }),
+    test: () =>
+      request<{ delivered: number }>("/api/push/test", { method: "POST" }),
+  },
+
   settings: {
     get: () => request<Settings>("/api/settings"),
     update: (data: SettingsPatch) =>

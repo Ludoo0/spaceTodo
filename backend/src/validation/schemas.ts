@@ -80,6 +80,18 @@ export const updateSettingsSchema = z
     message: "Atleast one field must be provided",
   });
 
+export const pushSubscriptionSchema = z.object({
+  endpoint: z.url().max(2000),
+  keys: z.object({
+    p256dh: z.string().min(1).max(255),
+    auth: z.string().min(1).max(255),
+  }),
+});
+
+export const pushUnsubscribeSchema = z.object({
+  endpoint: z.string().min(1).max(2000),
+});
+
 export const listItemsQuerySchema = z.object({
   kind: itemKindSchema.optional(),
   spaceId: z.string().optional(),

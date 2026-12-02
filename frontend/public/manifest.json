@@ -1,8 +1,8 @@
 {
   "name": "SpaceTodo",
   "short_name": "SpaceTodo",
-  "description": "Todos und Notizen, sortiert nach Lebensbereich.",
-  "start_url": "/",
+  "description": "Erfassen, sortieren, erledigen – sortiert nach Lebensbereich.",
+  "start_url": "/capture",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
@@ -26,6 +26,20 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Erfassen",
+      "url": "/capture"
+    },
+    {
+      "name": "Heute",
+      "url": "/"
+    },
+    {
+      "name": "Eingang",
+      "url": "/inbox"
     }
   ]
 }

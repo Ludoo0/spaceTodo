@@ -9,8 +9,10 @@ import pg from "pg";
 import { sequelize } from "@/config/db.ts";
 import { env } from "@/config/env";
 import { migrateLegacyTables } from "@/config/migrate.ts";
+import { startPushScheduler } from "@/push/push.ts";
 import authRoutes from "@/routes/auth";
 import itemRoutes from "@/routes/items";
+import pushRoutes from "@/routes/push";
 import settingsRoutes from "@/routes/settings";
 import spaceRoutes from "@/routes/spaces";
 import { doubleCsrfProtection, generateCsrfToken } from "@/security/csrf";
@@ -79,6 +81,7 @@ app.use("/auth", authRoutes);
 app.use("/api/spaces", spaceRoutes);
 app.use("/api/items", itemRoutes);
 app.use("/api/settings", settingsRoutes);
+app.use("/api/push", pushRoutes);
 
 app.get("/healthz", (_req, res) => res.json({ ok: true }));
 
@@ -118,6 +121,7 @@ const port = env.PORT;
     app.listen(port, () => {
       console.log(`spacetodo backend läuft auf Port ${port}`);
     });
+    startPushScheduler();
   } catch (error) {
     console.error("Fehler beim Starten des Servers:", error);
     process.exit(1);
