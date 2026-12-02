@@ -24,6 +24,11 @@ export const updateSpaceSchema = z
     message: "Atleast one field must be provided",
   });
 
+const dateSchema = z.iso.date();
+const timeSchema = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Format HH:MM");
+
 export const itemKindSchema = z.enum(["inbox", "task", "someday", "note"]);
 
 export const createItemSchema = z.object({
@@ -31,6 +36,8 @@ export const createItemSchema = z.object({
   body: z.string().max(20000).nullable().optional(),
   kind: itemKindSchema.default("inbox"),
   spaceId: z.string().nullable().optional(),
+  dueDate: dateSchema.nullable().optional(),
+  dueTime: timeSchema.nullable().optional(),
 });
 
 export const updateItemSchema = z
@@ -42,6 +49,32 @@ export const updateItemSchema = z
     done: z.boolean().optional(),
     priority: z.boolean().optional(),
     position: z.number().int().optional(),
+    dueDate: dateSchema.nullable().optional(),
+    dueTime: timeSchema.nullable().optional(),
+  })
+  .refine((data) => Object.values(data).some((value) => value !== undefined), {
+    message: "Atleast one field must be provided",
+  });
+
+export const todayQuerySchema = z.object({
+  date: dateSchema,
+});
+
+export const updateSettingsSchema = z
+  .object({
+    reviewDay: z.number().int().min(0).max(6).optional(),
+    reviewTime: timeSchema.optional(),
+    timezone: z
+      .string()
+      .refine((tz) => {
+        try {
+          new Intl.DateTimeFormat("de-DE", { timeZone: tz });
+          return true;
+        } catch {
+          return false;
+        }
+      }, "Unbekannte Zeitzone")
+      .optional(),
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: "Atleast one field must be provided",

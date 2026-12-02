@@ -11,6 +11,7 @@ import { env } from "@/config/env";
 import { migrateLegacyTables } from "@/config/migrate.ts";
 import authRoutes from "@/routes/auth";
 import itemRoutes from "@/routes/items";
+import settingsRoutes from "@/routes/settings";
 import spaceRoutes from "@/routes/spaces";
 import { doubleCsrfProtection, generateCsrfToken } from "@/security/csrf";
 import { apiLimiter, authLimiter } from "@/security/rateLimit";
@@ -77,6 +78,7 @@ app.use(["/auth/login", "/auth/callback"], authLimiter);
 app.use("/auth", authRoutes);
 app.use("/api/spaces", spaceRoutes);
 app.use("/api/items", itemRoutes);
+app.use("/api/settings", settingsRoutes);
 
 app.get("/healthz", (_req, res) => res.json({ ok: true }));
 

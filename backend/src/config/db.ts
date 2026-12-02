@@ -12,6 +12,10 @@ export class User extends Model {
   declare oidcSub: string;
   declare email?: string;
   declare name?: string;
+  declare reviewDay: number;
+  declare reviewTime: string;
+  declare timezone: string;
+  declare lastReviewAt: Date | null;
   declare createdAt: Date;
   declare spaces?: Space[];
 }
@@ -34,6 +38,27 @@ User.init(
     },
     name: {
       type: DataTypes.STRING,
+      allowNull: true,
+    },
+    // Weekly review: day of week (0 = Sunday ... 6 = Saturday) and local time "HH:MM"
+    reviewDay: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+    },
+    reviewTime: {
+      type: DataTypes.STRING(5),
+      allowNull: false,
+      defaultValue: "18:00",
+    },
+    // IANA time zone used for review and reminder times, e.g. "Europe/Berlin"
+    timezone: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: "Europe/Berlin",
+    },
+    lastReviewAt: {
+      type: DataTypes.DATE,
       allowNull: true,
     },
     createdAt: {
@@ -129,6 +154,8 @@ export class Item extends Model {
   declare done: boolean;
   declare priority: boolean;
   declare position: number;
+  declare dueDate: string | null;
+  declare dueTime: string | null;
   declare createdAt: Date;
   declare updatedAt: Date;
   declare completedAt: Date | null;
@@ -203,6 +230,15 @@ Item.init(
     },
     completedAt: {
       type: DataTypes.DATE,
+      allowNull: true,
+    },
+    // Due date "YYYY-MM-DD" and optional local time "HH:MM" (user's time zone)
+    dueDate: {
+      type: DataTypes.DATEONLY,
+      allowNull: true,
+    },
+    dueTime: {
+      type: DataTypes.STRING(5),
       allowNull: true,
     },
   },

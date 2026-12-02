@@ -1,12 +1,13 @@
 import { Router } from "express";
-import type { WhereOptions } from "sequelize";
+import { Op, type WhereOptions } from "sequelize";
 import { v4 as uuidv4 } from "uuid";
-import { Item, type ItemKind, Space } from "@/config/db.ts";
+import { Item, type ItemKind, Space, sequelize } from "@/config/db.ts";
 import { requireAuth } from "@/middleware/requireAuth";
 import {
   createItemSchema,
   listItemsQuerySchema,
   returnValidationError,
+  todayQuerySchema,
   updateItemSchema,
 } from "@/validation/schemas.ts";
 
@@ -74,6 +75,37 @@ router.get("/priority", async (req, res) => {
   res.json(items);
 });
 
+// Today view: open tasks that are due (today or overdue) or marked important.
+// The client sends its local date so "today" matches the user's day.
+router.get("/today", async (req, res) => {
+  const userId = req.session.userId;
+  if (!userId) return res.status(401).json({ error: "unauthenticated" });
+
+  const parsed = todayQuerySchema.safeParse(req.query);
+  if (!parsed.success) return returnValidationError(res, parsed.error);
+
+  const items = await Item.findAll({
+    where: {
+      ownerId: userId,
+      kind: "task",
+      done: false,
+      [Op.or]: [
+        { dueDate: { [Op.lte]: parsed.data.date } },
+        { priority: true },
+      ],
+    },
+    include: [{ association: "space", attributes: SPACE_ATTRIBUTES }],
+    order: [
+      [sequelize.literal('"Item"."dueDate" IS NULL'), "ASC"],
+      ["dueDate", "ASC"],
+      [sequelize.literal('"Item"."dueTime" IS NULL'), "ASC"],
+      ["dueTime", "ASC"],
+      ["position", "ASC"],
+    ],
+  });
+  res.json(items);
+});
+
 router.post("/", async (req, res) => {
   const userId = req.session.userId;
   if (!userId) return res.status(401).json({ error: "unauthenticated" });
@@ -81,6 +113,8 @@ router.post("/", async (req, res) => {
   const parsed = createItemSchema.safeParse(req.body);
   if (!parsed.success) return returnValidationError(res, parsed.error);
   const { title, body, kind } = parsed.data;
+  const dueDate = parsed.data.dueDate ?? null;
+  const dueTime = dueDate ? (parsed.data.dueTime ?? null) : null;
 
   let spaceId: string | null = null;
   if (kind !== "inbox") {
@@ -99,6 +133,8 @@ router.post("/", async (req, res) => {
     kind,
     title,
     body: body ?? null,
+    dueDate,
+    dueTime,
     position: await nextPosition(userId, spaceId, kind),
   });
   res.status(201).json(item);
@@ -133,11 +169,21 @@ router.patch("/:id", async (req, res) => {
 
   const moved = kind !== item.kind || spaceId !== item.spaceId;
 
+  const dueDate =
+    parsed.data.dueDate !== undefined ? parsed.data.dueDate : item.dueDate;
+  const dueTime = dueDate
+    ? parsed.data.dueTime !== undefined
+      ? parsed.data.dueTime
+      : item.dueTime
+    : null;
+
   const updated = await item.update({
     title: title ?? item.title,
     ...(body !== undefined ? { body } : {}),
     kind,
     spaceId,
+    dueDate,
+    dueTime,
     ...(priority !== undefined ? { priority } : {}),
     ...(done !== undefined && done !== item.done
       ? { done, completedAt: done ? new Date() : null }
