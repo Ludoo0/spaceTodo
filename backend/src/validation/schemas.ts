@@ -1,30 +1,6 @@
 import type { Response } from "express";
 import { z } from "zod";
 
-export const noteSchema = z.object({
-  content: z.string().default(""),
-  color: z
-    .string()
-    .regex(/^#[0-9A-F]{6}$/i)
-    .default("#D9A441"),
-  x: z
-    .number()
-    .int()
-    .min(0)
-    .default(Math.round(Math.random() * 650)),
-  y: z
-    .number()
-    .int()
-    .min(0)
-    .default(Math.round(Math.random() * 240)),
-  rotation: z
-    .number()
-    .int()
-    .min(-3)
-    .max(3)
-    .default(Math.round(Math.random() * 6 - 3)),
-});
-
 export const createSpaceSchema = z.object({
   name: z.string().min(1).trim(),
   color: z
@@ -43,21 +19,37 @@ export const updateSpaceSchema = z
       .optional(),
     icon: z.string().optional(),
     position: z.number().int().optional(),
-    noteLayout: z.enum(["grid", "list"]).optional(),
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: "Atleast one field must be provided",
   });
 
-export const createTodoSchema = z.object({
-  title: z.string().min(1).trim(),
+export const itemKindSchema = z.enum(["inbox", "task", "someday", "note"]);
+
+export const createItemSchema = z.object({
+  title: z.string().trim().min(1).max(2000),
+  body: z.string().max(20000).nullable().optional(),
+  kind: itemKindSchema.default("inbox"),
+  spaceId: z.string().nullable().optional(),
 });
 
-export const updateTodoSchema = z.object({
-  title: z.string().min(1).trim().optional(),
-  done: z.boolean().optional(),
-  priority: z.boolean().optional(),
-  position: z.number().int().optional(),
+export const updateItemSchema = z
+  .object({
+    title: z.string().trim().min(1).max(2000).optional(),
+    body: z.string().max(20000).nullable().optional(),
+    kind: itemKindSchema.optional(),
+    spaceId: z.string().nullable().optional(),
+    done: z.boolean().optional(),
+    priority: z.boolean().optional(),
+    position: z.number().int().optional(),
+  })
+  .refine((data) => Object.values(data).some((value) => value !== undefined), {
+    message: "Atleast one field must be provided",
+  });
+
+export const listItemsQuerySchema = z.object({
+  kind: itemKindSchema.optional(),
+  spaceId: z.string().optional(),
 });
 
 const formatZodError = (e: z.ZodError) => {

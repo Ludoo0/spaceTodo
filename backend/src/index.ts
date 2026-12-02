@@ -8,10 +8,10 @@ import pg from "pg";
 
 import { sequelize } from "@/config/db.ts";
 import { env } from "@/config/env";
+import { migrateLegacyTables } from "@/config/migrate.ts";
 import authRoutes from "@/routes/auth";
-import noteRoutes from "@/routes/notes";
+import itemRoutes from "@/routes/items";
 import spaceRoutes from "@/routes/spaces";
-import todoRoutes from "@/routes/todos";
 import { doubleCsrfProtection, generateCsrfToken } from "@/security/csrf";
 import { apiLimiter, authLimiter } from "@/security/rateLimit";
 
@@ -76,8 +76,7 @@ app.use(["/auth/login", "/auth/callback"], authLimiter);
 
 app.use("/auth", authRoutes);
 app.use("/api/spaces", spaceRoutes);
-app.use("/api/todos", todoRoutes);
-app.use("/api/notes", noteRoutes);
+app.use("/api/items", itemRoutes);
 
 app.get("/healthz", (_req, res) => res.json({ ok: true }));
 
@@ -111,6 +110,7 @@ const port = env.PORT;
   try {
     // Sync database
     await sequelize.sync({ alter: true });
+    await migrateLegacyTables();
     console.log("Datenbank synchronisiert");
 
     app.listen(port, () => {

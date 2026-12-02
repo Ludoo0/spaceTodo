@@ -57,12 +57,10 @@ export class Space extends Model {
   declare color: string;
   declare icon: string;
   declare position: number;
-  declare noteLayout: string;
   declare ownerId: string;
   declare createdAt: Date;
   declare owner?: User;
-  declare todos?: Todo[];
-  declare notes?: Note[];
+  declare items?: Item[];
 }
 
 Space.init(
@@ -91,11 +89,6 @@ Space.init(
       allowNull: false,
       defaultValue: 0,
     },
-    noteLayout: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      defaultValue: "grid",
-    },
     ownerId: {
       type: DataTypes.STRING,
       allowNull: false,
@@ -120,29 +113,68 @@ Space.init(
   },
 );
 
-// Todo Model
-export class Todo extends Model {
+// Item Model
+// One model for everything the user captures. An item starts in the inbox
+// (kind "inbox", no space) and gets a kind and a space while sorting.
+export const ITEM_KINDS = ["inbox", "task", "someday", "note"] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+
+export class Item extends Model {
   declare id: string;
+  declare ownerId: string;
+  declare spaceId: string | null;
+  declare kind: ItemKind;
   declare title: string;
+  declare body: string | null;
   declare done: boolean;
   declare priority: boolean;
   declare position: number;
-  declare spaceId: string;
   declare createdAt: Date;
   declare updatedAt: Date;
+  declare completedAt: Date | null;
   declare space?: Space;
 }
 
-Todo.init(
+Item.init(
   {
     id: {
       type: DataTypes.STRING,
       primaryKey: true,
       allowNull: false,
     },
-    title: {
+    ownerId: {
       type: DataTypes.STRING,
       allowNull: false,
+      references: {
+        model: User,
+        key: "id",
+      },
+      onDelete: "CASCADE",
+      onUpdate: "CASCADE",
+    },
+    spaceId: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      references: {
+        model: Space,
+        key: "id",
+      },
+      onDelete: "CASCADE",
+      onUpdate: "CASCADE",
+    },
+    kind: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: "inbox",
+      validate: { isIn: [ITEM_KINDS as unknown as string[]] },
+    },
+    title: {
+      type: DataTypes.TEXT,
+      allowNull: false,
+    },
+    body: {
+      type: DataTypes.TEXT,
+      allowNull: true,
     },
     done: {
       type: DataTypes.BOOLEAN,
@@ -159,16 +191,6 @@ Todo.init(
       allowNull: false,
       defaultValue: 0,
     },
-    spaceId: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      references: {
-        model: Space,
-        key: "id",
-      },
-      onDelete: "CASCADE",
-      onUpdate: "CASCADE",
-    },
     createdAt: {
       type: DataTypes.DATE,
       allowNull: false,
@@ -179,86 +201,17 @@ Todo.init(
       allowNull: false,
       defaultValue: DataTypes.NOW,
     },
-  },
-  {
-    sequelize,
-    modelName: "Todo",
-    tableName: "Todo",
-    timestamps: false,
-  },
-);
-
-// Note Model
-export class Note extends Model {
-  declare id: string;
-  declare content: string;
-  declare color: string;
-  declare x: number;
-  declare y: number;
-  declare rotation: number;
-  declare spaceId: string;
-  declare createdAt: Date;
-  declare updatedAt: Date;
-  declare space?: Space;
-}
-
-Note.init(
-  {
-    id: {
-      type: DataTypes.STRING,
-      primaryKey: true,
-      allowNull: false,
-    },
-    content: {
-      type: DataTypes.STRING,
-      allowNull: false,
-    },
-    color: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      defaultValue: "#D9A441",
-    },
-    x: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      defaultValue: 0,
-    },
-    y: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      defaultValue: 0,
-    },
-    rotation: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      defaultValue: 0,
-    },
-    spaceId: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      references: {
-        model: Space,
-        key: "id",
-      },
-      onDelete: "CASCADE",
-      onUpdate: "CASCADE",
-    },
-    createdAt: {
+    completedAt: {
       type: DataTypes.DATE,
-      allowNull: false,
-      defaultValue: DataTypes.NOW,
-    },
-    updatedAt: {
-      type: DataTypes.DATE,
-      allowNull: false,
-      defaultValue: DataTypes.NOW,
+      allowNull: true,
     },
   },
   {
     sequelize,
-    modelName: "Note",
-    tableName: "Note",
+    modelName: "Item",
+    tableName: "Item",
     timestamps: false,
+    indexes: [{ fields: ["ownerId", "kind"] }, { fields: ["spaceId", "kind"] }],
   },
 );
 
@@ -266,8 +219,8 @@ Note.init(
 User.hasMany(Space, { foreignKey: "ownerId", as: "spaces" });
 Space.belongsTo(User, { foreignKey: "ownerId", as: "owner" });
 
-Space.hasMany(Todo, { foreignKey: "spaceId", as: "todos" });
-Todo.belongsTo(Space, { foreignKey: "spaceId", as: "space" });
+User.hasMany(Item, { foreignKey: "ownerId", as: "items" });
+Item.belongsTo(User, { foreignKey: "ownerId", as: "owner" });
 
-Space.hasMany(Note, { foreignKey: "spaceId", as: "notes" });
-Note.belongsTo(Space, { foreignKey: "spaceId", as: "space" });
+Space.hasMany(Item, { foreignKey: "spaceId", as: "items" });
+Item.belongsTo(Space, { foreignKey: "spaceId", as: "space" });

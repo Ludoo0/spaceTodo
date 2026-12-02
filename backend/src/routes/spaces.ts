@@ -57,14 +57,13 @@ router.patch("/:id", async (req, res) => {
 
   const parsed = updateSpaceSchema.safeParse(req.body);
   if (!parsed.success) return returnValidationError(res, parsed.error);
-  const { name, color, icon, position, noteLayout } = parsed.data;
+  const { name, color, icon, position } = parsed.data;
 
   const updated = await space.update({
     ...(name !== undefined ? { name } : {}),
     ...(color !== undefined ? { color } : {}),
     ...(icon !== undefined ? { icon } : {}),
     ...(position !== undefined ? { position } : {}),
-    ...(noteLayout !== undefined ? { noteLayout } : {}),
   });
   res.json(updated);
 });
