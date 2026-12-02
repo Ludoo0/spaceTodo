@@ -1,30 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api";
+import { DueFields } from "@/components/DueEditor";
+import { dueInfo } from "@/lib/dates";
 import {
   ITEMS_CHANGED,
   SPACES_CHANGED,
   useWindowEvents,
 } from "@/lib/itemsEvents";
+import { readLastSpace, writeLastSpace } from "@/lib/lastSpace";
 import type { Item, ItemKind, Space } from "@/types";
-
-const LAST_SPACE_KEY = "spacetodo.lastSpaceId";
-
-function readLastSpace(): string | null {
-  try {
-    return window.localStorage.getItem(LAST_SPACE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function writeLastSpace(id: string) {
-  try {
-    window.localStorage.setItem(LAST_SPACE_KEY, id);
-  } catch {
-    /* storage unavailable (private mode) – not important */
-  }
-}
 
 const SORT_ACTIONS: { kind: Exclude<ItemKind, "inbox">; label: string }[] = [
   { kind: "task", label: "Aufgabe" },
@@ -38,6 +23,11 @@ export default function Inbox() {
   const [lastSpaceId, setLastSpaceId] = useState<string | null>(readLastSpace);
   // Per-item space choice, if the user changed the select for that row.
   const [choice, setChoice] = useState<Record<string, string>>({});
+  // Optional due date per row (only used when sorting as "Aufgabe").
+  const [due, setDue] = useState<
+    Record<string, { date: string; time: string }>
+  >({});
+  const [dueOpenId, setDueOpenId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -107,7 +97,14 @@ export default function Inbox() {
     if (!spaceId) return;
     writeLastSpace(spaceId);
     setLastSpaceId(spaceId);
-    run(item, () => api.items.update(item.id, { kind, spaceId }));
+    const d = kind === "task" ? due[item.id] : undefined;
+    run(item, () =>
+      api.items.update(item.id, {
+        kind,
+        spaceId,
+        ...(d?.date ? { dueDate: d.date, dueTime: d.time || null } : {}),
+      }),
+    );
   }
 
   function remove(item: Item) {
@@ -179,6 +176,10 @@ export default function Inbox() {
             {items.map((item) => {
               const spaceId = spaceFor(item);
               const space = spaces.find((s) => s.id === spaceId);
+              const rowDue = due[item.id];
+              const rowDueLabel = rowDue
+                ? dueInfo(rowDue.date || null, rowDue.time || null)?.label
+                : undefined;
               return (
                 <li
                   key={item.id}
@@ -243,8 +244,29 @@ export default function Inbox() {
                           onClick={() => sort(item, a.kind)}
                         >
                           {a.label}
+                          {a.kind === "task" && rowDueLabel && (
+                            <span className="sort-btn-due">
+                              {" "}
+                              · {rowDueLabel}
+                            </span>
+                          )}
                         </button>
                       ))}
+                      <button
+                        type="button"
+                        className={`sort-btn sort-btn-date${
+                          dueOpenId === item.id || rowDueLabel ? " active" : ""
+                        }`}
+                        title="Datum für die Aufgabe (optional)"
+                        aria-expanded={dueOpenId === item.id}
+                        onClick={() =>
+                          setDueOpenId((cur) =>
+                            cur === item.id ? null : item.id,
+                          )
+                        }
+                      >
+                        📅
+                      </button>
                       <button
                         type="button"
                         className="sort-btn sort-btn-delete"
@@ -254,6 +276,23 @@ export default function Inbox() {
                       </button>
                     </div>
                   </div>
+                  {dueOpenId === item.id && (
+                    <div className="inbox-due">
+                      <DueFields
+                        date={rowDue?.date ?? ""}
+                        time={rowDue?.time ?? ""}
+                        onChange={(date, time) =>
+                          setDue((prev) => ({
+                            ...prev,
+                            [item.id]: { date, time },
+                          }))
+                        }
+                      />
+                      <p className="inbox-due-hint">
+                        Gilt beim Einsortieren als Aufgabe.
+                      </p>
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -263,7 +302,7 @@ export default function Inbox() {
 
       {count === 0 && items !== null && (
         <p className="inbox-footer-link">
-          <Link to="/">Zur Übersicht →</Link>
+          <Link to="/">Zu Heute →</Link>
         </p>
       )}
     </div>

@@ -1,5 +1,5 @@
 import { notifyItemsChanged, notifySpacesChanged } from "@/lib/itemsEvents";
-import type { Item, ItemKind, Space } from "@/types";
+import type { Item, ItemKind, Settings, Space } from "@/types";
 
 export type ItemPatch = Partial<{
   title: string;
@@ -9,7 +9,13 @@ export type ItemPatch = Partial<{
   done: boolean;
   priority: boolean;
   position: number;
+  dueDate: string | null;
+  dueTime: string | null;
 }>;
+
+export type SettingsPatch = Partial<
+  Pick<Settings, "reviewDay" | "reviewTime" | "timezone">
+>;
 
 let csrfToken: string | null = null;
 
@@ -138,11 +144,16 @@ export const api = {
       return request<Item[]>(`/api/items${query ? `?${query}` : ""}`);
     },
     priority: () => request<Item[]>("/api/items/priority"),
+    /** Open tasks due on/before `date` (local "YYYY-MM-DD") or starred. */
+    today: (date: string) =>
+      request<Item[]>(`/api/items/today?date=${encodeURIComponent(date)}`),
     create: (data: {
       title: string;
       body?: string | null;
       kind?: ItemKind;
       spaceId?: string | null;
+      dueDate?: string | null;
+      dueTime?: string | null;
     }) =>
       notifying(
         request<Item>("/api/items", {
@@ -164,5 +175,16 @@ export const api = {
         request<void>(`/api/items/${id}`, { method: "DELETE" }),
         notifyItemsChanged,
       ),
+  },
+
+  settings: {
+    get: () => request<Settings>("/api/settings"),
+    update: (data: SettingsPatch) =>
+      request<Settings>("/api/settings", {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      }),
+    completeReview: () =>
+      request<Settings>("/api/settings/review-complete", { method: "POST" }),
   },
 };

@@ -125,7 +125,7 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
           `nav-item nav-home${isActive ? " active" : ""}`
         }
       >
-        Übersicht
+        Heute
       </NavLink>
 
       <NavLink
@@ -151,6 +151,16 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
         }
       >
         Erfassen
+      </NavLink>
+
+      <NavLink
+        to="/review"
+        onClick={onNavigate}
+        className={({ isActive }) =>
+          `nav-item nav-review${isActive ? " active" : ""}`
+        }
+      >
+        Rückschau
       </NavLink>
 
       <div className="sidebar-label">Deine Bereiche</div>
@@ -183,16 +193,38 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
             </div>
 
             {editingId === s.id ? (
-              <input
-                className="space-edit-input"
-                value={editValue}
-                onChange={(e) => setEditValue(e.target.value)}
-                onBlur={commitEdit}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") commitEdit();
-                  if (e.key === "Escape") setEditingId(null);
-                }}
-              />
+              <div className="space-edit">
+                <input
+                  className="space-edit-input"
+                  // biome-ignore lint/a11y/noAutofocus: entering inline edit mode
+                  autoFocus
+                  value={editValue}
+                  onChange={(e) => setEditValue(e.target.value)}
+                  onBlur={commitEdit}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") commitEdit();
+                    if (e.key === "Escape") setEditingId(null);
+                  }}
+                />
+                <div className="space-color-picker">
+                  {PALETTE.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      className={`space-color-swatch${
+                        c.toLowerCase() === s.color.toLowerCase()
+                          ? " active"
+                          : ""
+                      }`}
+                      style={{ background: c }}
+                      aria-label={`Farbe ${c}`}
+                      // Keep focus in the name input so onBlur doesn't close the editor.
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => api.spaces.update(s.id, { color: c })}
+                    />
+                  ))}
+                </div>
+              </div>
             ) : (
               <NavLink
                 to={`/space/${s.id}`}
@@ -248,6 +280,15 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
       )}
 
       <div className="sidebar-footer">
+        <NavLink
+          to="/settings"
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            `nav-item nav-settings${isActive ? " active" : ""}`
+          }
+        >
+          Einstellungen
+        </NavLink>
         <div className="user-name">{user.name || user.email || "Konto"}</div>
         <button
           type="button"

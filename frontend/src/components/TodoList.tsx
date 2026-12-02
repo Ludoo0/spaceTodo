@@ -1,4 +1,6 @@
 import { useState } from "react";
+import DueEditor from "@/components/DueEditor";
+import { dueInfo, localDateString } from "@/lib/dates";
 import type { Item } from "@/types";
 
 interface Props {
@@ -10,6 +12,12 @@ interface Props {
   onTogglePriority?: (item: Item) => void;
   /** Optional "→ Aufgabe" action (used for "Vielleicht" items). */
   onPromote?: (item: Item) => void;
+  /** Enables the 📅 due date editor. */
+  onSetDue?: (
+    item: Item,
+    dueDate: string | null,
+    dueTime: string | null,
+  ) => void;
   onRemove: (item: Item) => void;
   showSpaceTag?: boolean;
   emptyLabel?: string;
@@ -22,12 +30,15 @@ export default function TodoList({
   onToggleDone,
   onTogglePriority,
   onPromote,
+  onSetDue,
   onRemove,
   showSpaceTag,
   emptyLabel,
   addPlaceholder,
 }: Props) {
   const [draft, setDraft] = useState("");
+  const [dueEditId, setDueEditId] = useState<string | null>(null);
+  const today = localDateString();
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -56,59 +67,88 @@ export default function TodoList({
       )}
 
       <ul className="todo-list">
-        {items.map((t) => (
-          <li key={t.id} className={`todo-row${t.done ? " done" : ""}`}>
-            {onToggleDone && (
+        {items.map((t) => {
+          const due = dueInfo(t.dueDate, t.dueTime, today);
+          const dueClass = `todo-due${due?.overdue && !t.done ? " overdue" : ""}${
+            due?.isToday && !t.done ? " today" : ""
+          }`;
+          return (
+            <li key={t.id} className={`todo-row${t.done ? " done" : ""}`}>
+              {onToggleDone && (
+                <button
+                  type="button"
+                  className="todo-check"
+                  aria-label="erledigt umschalten"
+                  onClick={() => onToggleDone(t)}
+                >
+                  {t.done ? "✓" : ""}
+                </button>
+              )}
+              <span className="todo-title">{t.title}</span>
+              {showSpaceTag && t.space && (
+                <span
+                  className="todo-space-tag"
+                  style={
+                    { "--space-color": t.space.color } as React.CSSProperties
+                  }
+                >
+                  {t.space.name}
+                </span>
+              )}
+              {onSetDue ? (
+                <button
+                  type="button"
+                  className={due ? dueClass : "todo-due-add"}
+                  title={due ? "Termin ändern" : "Termin setzen"}
+                  aria-expanded={dueEditId === t.id}
+                  onClick={() =>
+                    setDueEditId((cur) => (cur === t.id ? null : t.id))
+                  }
+                >
+                  {due ? due.label : "📅"}
+                </button>
+              ) : (
+                due && <span className={dueClass}>{due.label}</span>
+              )}
+              {onPromote && (
+                <button
+                  type="button"
+                  className="todo-promote"
+                  title="Zur Aufgabe machen"
+                  onClick={() => onPromote(t)}
+                >
+                  → Aufgabe
+                </button>
+              )}
+              {onTogglePriority && (
+                <button
+                  type="button"
+                  className={`todo-star${t.priority ? " active" : ""}`}
+                  title="Priorität umschalten"
+                  onClick={() => onTogglePriority(t)}
+                >
+                  ★
+                </button>
+              )}
               <button
                 type="button"
-                className="todo-check"
-                aria-label="erledigt umschalten"
-                onClick={() => onToggleDone(t)}
+                className="todo-remove"
+                title="löschen"
+                onClick={() => onRemove(t)}
               >
-                {t.done ? "✓" : ""}
+                ×
               </button>
-            )}
-            <span className="todo-title">{t.title}</span>
-            {showSpaceTag && t.space && (
-              <span
-                className="todo-space-tag"
-                style={
-                  { "--space-color": t.space.color } as React.CSSProperties
-                }
-              >
-                {t.space.name}
-              </span>
-            )}
-            {onPromote && (
-              <button
-                type="button"
-                className="todo-promote"
-                title="Zur Aufgabe machen"
-                onClick={() => onPromote(t)}
-              >
-                → Aufgabe
-              </button>
-            )}
-            {onTogglePriority && (
-              <button
-                type="button"
-                className={`todo-star${t.priority ? " active" : ""}`}
-                title="Priorität umschalten"
-                onClick={() => onTogglePriority(t)}
-              >
-                ★
-              </button>
-            )}
-            <button
-              type="button"
-              className="todo-remove"
-              title="löschen"
-              onClick={() => onRemove(t)}
-            >
-              ×
-            </button>
-          </li>
-        ))}
+              {onSetDue && dueEditId === t.id && (
+                <DueEditor
+                  dueDate={t.dueDate}
+                  dueTime={t.dueTime}
+                  onSave={(d, time) => onSetDue(t, d, time)}
+                  onClose={() => setDueEditId(null)}
+                />
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

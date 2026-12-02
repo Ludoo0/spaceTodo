@@ -24,8 +24,22 @@ export interface Item {
   done: boolean;
   priority: boolean;
   position: number;
+  /** "YYYY-MM-DD" */
+  dueDate: string | null;
+  /** "HH:MM", only set together with dueDate */
+  dueTime: string | null;
   createdAt: string;
   updatedAt: string;
   completedAt: string | null;
   space?: Pick<Space, "id" | "name" | "color" | "icon">;
+}
+
+export interface Settings {
+  /** 0 = Sonntag … 6 = Samstag */
+  reviewDay: number;
+  /** "HH:MM" */
+  reviewTime: string;
+  /** IANA time zone, e.g. "Europe/Berlin" */
+  timezone: string;
+  lastReviewAt: string | null;
 }
