@@ -1,126 +1,113 @@
-# SpaceTodo
+<div align="center">
 
-**SpaceTodo** is a small, self-hosted Todo & Notes app for organizing different areas of your life.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/og-image-dark.png">
+  <img src="frontend/public/og-image.png" alt="spacetodo – Kopf frei. Alles festhalten, einmal pro Woche sortieren, den Rest vergessen dürfen." width="720">
+</picture>
 
-Create separate **Spaces** for things like work, hobbies, projects, or personal tasks. Each Space contains a Todo list and a freely arrangeable corkboard for sticky notes.
+**Get everything out of your head in seconds, sort it once a week, and stop worrying about forgetting things.**
 
-The home page gives you an overview of all **important, open Todos** across your Spaces.
+A calm, self-hosted inbox, task list and notebook for every area of your life.
 
-Authentication is handled exclusively through **OpenID Connect (OIDC)**. SpaceTodo does not have its own password system.
+[![CI](https://github.com/Ludoo0/spaceTodo/actions/workflows/ci.yml/badge.svg)](https://github.com/Ludoo0/spaceTodo/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Ludoo0/spaceTodo?sort=semver)](https://github.com/Ludoo0/spaceTodo/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-4c63d2)](LICENSE)
+![Self-hosted](https://img.shields.io/badge/self--hosted-Docker-5fa38c)
 
-> 🚧 **Early-stage project:** SpaceTodo is currently under active development. APIs, database schemas, and configuration may change between releases.
+[Features](#-features) · [Screenshots](#-screenshots) · [Quick start](#-quick-start) · [Configuration](#%EF%B8%8F-configuration) · [Try it locally](#-local-development)
+
+</div>
+
+---
+
+## Why SpaceTodo?
+
+Family, work, hobbies, volunteering: thoughts come from everywhere, all day. Keeping them in your head is stressful, and you still forget things. SpaceTodo gives them one trusted place and a simple routine:
+
+| | Step | What happens |
+| --- | --- | --- |
+| ✍️ | **Capture** | Type a thought into the quick capture field (or press `N`). No space, no date, no decision. It lands in your inbox. |
+| 🗂️ | **Sort** | Once a week, the guided review walks you through the inbox: task, maybe-someday, note, or delete. Then a quick look at each space. |
+| ✅ | **Do** | The *Today* view shows what's overdue, due today and starred, across all areas of your life. Push reminders nudge you when it matters. |
+
+Because nothing gets lost, your head doesn't have to hold on to it.
 
 ## ✨ Features
 
-* 🔐 OIDC authentication with Authorization Code + PKCE
-* 🗂️ Multiple Spaces with individual colors
-* ✅ Todo lists for each Space
-* ⭐ Mark Todos as important
-* 📌 Sticky-note corkboards
-* 🎨 Different colors for sticky notes
-* 🖱️ Drag & drop positioning of notes
-* 🏠 Home page aggregating all important, open Todos
-* 🐘 PostgreSQL for persistent data and sessions
-* 🐳 Docker Compose setup for self-hosting
-* 🔑 No local password database
+**Capture & organize**
+- ⚡ Quick capture on every page (`N`) and a mobile-first capture page
+- 📥 Inbox for everything that isn't sorted yet
+- 🗂️ **Spaces** for each area of your life, with their own colors
+- ✅ Tasks, 💭 *maybe* items and 📝 notes inside each space
+- 📅 Due dates with optional times, ⭐ important tasks
+
+**Stay on top of it**
+- ☀️ *Today* view across all spaces: overdue, due today, important
+- 🔄 Guided weekly review with keyboard shortcuts
+- 🔔 Web Push reminders for due tasks and your weekly review
+- ⚙️ Configurable review day, time and time zone
+
+**Made to feel calm**
+- 🌗 Light and dark mode (follows your system or pick one)
+- 📱 Installable web app (PWA) for phone and desktop
+- 🇩🇪 German interface
+
+**Self-hosted & private**
+- 🔐 Login via your own OpenID Connect provider (Authorization Code + PKCE), no password database
+- 🐘 PostgreSQL for data and sessions
+- 🐳 Docker Compose setup
+- 🛡️ CSRF protection and rate limiting
 
 ## 📸 Screenshots
 
-<!-- Add screenshots here -->
-![SpaceTodo overview](docs/screenshots/overview.png)
+<table>
+  <tr>
+    <td colspan="3">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/today-dark.png">
+        <img src="docs/screenshots/today-light.png" alt="Today view: overdue, today and important tasks across all spaces">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/mobile-capture-light.png" alt="Quick capture on a phone" width="240"><br><sub>Capture</sub></td>
+    <td align="center"><img src="docs/screenshots/mobile-today-dark.png" alt="Today view on a phone in dark mode" width="240"><br><sub>Today (dark)</sub></td>
+    <td align="center"><img src="docs/screenshots/mobile-inbox-light.png" alt="Sorting the inbox on a phone" width="240"><br><sub>Inbox</sub></td>
+  </tr>
+</table>
 
-![SpaceTodo corkboard](docs/screenshots/corkboard.png)
-<!--
-Example:
+<details>
+<summary>More screenshots</summary>
 
-![SpaceTodo overview](docs/screenshots/overview.png)
+**Inbox:** give every entry a place
+![Inbox with entries to sort into spaces](docs/screenshots/inbox-light.png)
 
-![SpaceTodo corkboard](docs/screenshots/corkboard.png)
-<img width="1904" height="986" alt="grafik" src="https://github.com/user-attachments/assets/9f98235e-479f-4ddf-a88d-7ad0f5b729b6" />
+**Spaces:** tasks, maybe items and notes per area of your life
+![A space with its tasks](docs/screenshots/space-light.png)
 
-<img width="1904" height="986" alt="grafik" src="https://github.com/user-attachments/assets/de573453-b3b9-4596-a181-ff81f8e25df1" />
--->
+**Weekly review:** one entry at a time, with keyboard shortcuts
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/review-dark.png">
+  <img src="docs/screenshots/review-light.png" alt="Guided weekly review">
+</picture>
 
-## 🏗️ Architecture
+</details>
 
-SpaceTodo consists of three main components:
+## 🚀 Quick start
 
-```text
-                    ┌─────────────────┐
-                    │     Browser     │
-                    └────────┬────────┘
-                             │
-                             ▼
-                    ┌─────────────────┐
-                    │      Nginx      │
-                    │  Static frontend│
-                    │   /api → backend│
-                    │  /auth → backend│
-                    └───────┬─────────┘
-                            │
-                 ┌──────────┴──────────┐
-                 ▼                     ▼
-        ┌─────────────────┐   ┌─────────────────┐
-        │  Bun Backend    │   │   PostgreSQL    │
-        │Express/Sequelize│──▶│ Data + Sessions │
-        │     OIDC        │   └─────────────────┘
-        └────────┬────────┘
-                 │
-                 ▼
-          ┌───────────────┐
-          │  OIDC Provider│
-          │ Keycloak etc. │
-          └───────────────┘
-```
-
-### Technology Stack
-
-* **Frontend:** React + Vite
-* **Backend:** Bun + TypeScript + Express
-* **Database:** PostgreSQL
-* **ORM:** Sequelize
-* **Authentication:** OpenID Connect via `openid-client`
-* **Reverse proxy / static files:** Nginx
-* **Deployment:** Docker Compose
-
-## 🚀 Quick Start
-
-### Requirements
-
-For the Docker-based setup you need:
-
-* Docker
-* Docker Compose
-
-You also need an OIDC provider, for example:
-
-* Keycloak
-* Authentik
-* Zitadel
-* Google Workspace
-* Microsoft Entra ID / Azure AD
-* Authelia
-* Pocket ID
-* or another standards-compliant OIDC provider
-
-### 1. Clone the repository
+**You need:** Docker with Docker Compose, and an OpenID Connect provider such as Keycloak, Authentik, Zitadel, Authelia, Pocket ID, Google Workspace or Microsoft Entra ID.
 
 ```bash
 git clone https://github.com/Ludoo0/spaceTodo.git
 cd spaceTodo
-```
-
-### 2. Create the environment file
-
-```bash
 cp .env.example .env
 ```
 
-Edit `.env` and configure at least:
+Edit `.env` and set at least:
 
 ```env
 POSTGRES_PASSWORD=change-me
-SESSION_SECRET=change-me
+SESSION_SECRET=change-me            # e.g. openssl rand -hex 32
 
 OIDC_ISSUER_URL=https://your-oidc-provider.example.com
 OIDC_CLIENT_ID=your-client-id
@@ -130,87 +117,64 @@ FRONTEND_URL=http://localhost:8080
 OIDC_REDIRECT_URI=http://localhost:8080/auth/callback
 ```
 
-See [Configuration](#configuration) for all available settings.
-
-### 3. Start SpaceTodo
+Start it:
 
 ```bash
 docker compose up -d --build
 ```
 
-The application should now be available at:
+SpaceTodo now runs at <http://localhost:8080> (change the port with `HTTP_PORT`).
 
-```text
-http://localhost:8080
-```
-
-The port can be changed using `HTTP_PORT`.
-
-<a id="configuration"></a>
+> [!TIP]
+> Want to look around first, without setting up a login provider? Use [`./dev.sh`](#-local-development): it starts everything locally with a mock login.
 
 ## ⚙️ Configuration
 
-SpaceTodo is configured through environment variables.
+SpaceTodo is configured through environment variables. See [`.env.example`](.env.example) for the full list.
 
-| Variable             | Required   | Description                                 |
-| -------------------- | ---------- | ------------------------------------------- |
-| `POSTGRES_PASSWORD`  | Yes        | Password for the PostgreSQL database        |
-| `SESSION_SECRET`     | Yes        | Secret used to protect server-side sessions |
-| `OIDC_ISSUER_URL`    | Yes        | Base URL of your OIDC provider              |
-| `OIDC_CLIENT_ID`     | Yes        | OIDC client ID                              |
-| `OIDC_CLIENT_SECRET` | Yes        | OIDC client secret                          |
-| `OIDC_REDIRECT_URI`  | Yes        | OIDC callback URL                           |
-| `FRONTEND_URL`       | Yes        | Public URL of the application               |
-| `COOKIE_SECURE`      | Production | Set to `true` when using HTTPS              |
-| `HTTP_PORT`          | No         | Port exposed by Docker, defaults to `8080`  |
-| `VAPID_PUBLIC_KEY`   | No         | Enables push notifications (with the two below); generate with `bunx web-push generate-vapid-keys` |
-| `VAPID_PRIVATE_KEY`  | No         | Private key of the VAPID key pair           |
-| `VAPID_SUBJECT`      | No         | Contact for push services, e.g. `mailto:you@example.com` |
+| Variable | Required | Description |
+| --- | --- | --- |
+| `POSTGRES_PASSWORD` | Yes | Password for the PostgreSQL database |
+| `SESSION_SECRET` | Yes | Secret that protects sessions; use a long random value |
+| `OIDC_ISSUER_URL` | Yes | Base URL of your OIDC provider |
+| `OIDC_CLIENT_ID` | Yes | OIDC client ID |
+| `OIDC_CLIENT_SECRET` | Yes | OIDC client secret |
+| `OIDC_REDIRECT_URI` | Yes | Callback URL, `${FRONTEND_URL}/auth/callback` |
+| `FRONTEND_URL` | Yes | Public URL of the app; also used for link previews |
+| `COOKIE_SECURE` | Production | `true` when served over HTTPS |
+| `OIDC_SCOPES` | No | Defaults to `openid profile email` |
+| `HTTP_PORT` | No | Port exposed by Docker, defaults to `8080` |
+| `VAPID_PUBLIC_KEY` | No | Enables push notifications together with the two below |
+| `VAPID_PRIVATE_KEY` | No | Private key of the VAPID key pair |
+| `VAPID_SUBJECT` | No | Contact for push services, e.g. `mailto:you@example.com` |
 
-Check `.env.example` for the complete and current list of supported variables.
+### 🔔 Push notifications
 
-## 🔐 OIDC Setup
+Push is optional. To enable it, generate a key pair once and add it to `.env`:
 
-SpaceTodo uses the **OpenID Connect Authorization Code Flow with PKCE**.
-
-Create a confidential/web client in your OIDC provider.
-
-### Client configuration
-
-Use:
-
-* **Grant type:** Authorization Code
-* **PKCE:** enabled/supported
-* **Scopes:** `openid profile email`
-* **Redirect URI:**
-
-```text
-${FRONTEND_URL}/auth/callback
+```bash
+bunx web-push generate-vapid-keys     # or: npx web-push generate-vapid-keys
 ```
 
-For a local installation:
+Then turn notifications on per device under **Einstellungen › Benachrichtigungen**. Push requires HTTPS (or `localhost`). On iPhone it works only when SpaceTodo is added to the home screen and opened from there (iOS 16.4+).
 
-```text
-http://localhost:8080/auth/callback
-```
+## 🔐 OIDC setup
 
-The exact redirect URI must be registered with your OIDC provider.
+SpaceTodo uses the **Authorization Code flow with PKCE**. Create a confidential (web) client in your provider with:
 
-### Keycloak example
+- **Grant type:** Authorization Code, PKCE supported
+- **Scopes:** `openid profile email`
+- **Redirect URI:** `${FRONTEND_URL}/auth/callback`, e.g. `http://localhost:8080/auth/callback`
 
-For Keycloak:
+The provider must serve a discovery document at `<OIDC_ISSUER_URL>/.well-known/openid-configuration`.
 
-1. Create a new client under **Clients → Create client**.
-2. Choose **OpenID Connect**.
-3. Enable client authentication.
-4. Configure the redirect URI:
+<details>
+<summary>Keycloak example</summary>
 
-```text
-http://localhost:8080/auth/callback
-```
-
-5. Copy the generated client secret.
-6. Configure SpaceTodo:
+1. **Clients › Create client**, type **OpenID Connect**.
+2. Enable **Client authentication**.
+3. Add the redirect URI `http://localhost:8080/auth/callback`.
+4. Copy the client secret and configure:
 
 ```env
 OIDC_ISSUER_URL=https://<your-keycloak>/realms/<your-realm>
@@ -219,46 +183,13 @@ OIDC_CLIENT_SECRET=<your-client-secret>
 OIDC_REDIRECT_URI=http://localhost:8080/auth/callback
 ```
 
-Other OIDC providers work on the same principle. The provider must expose a standard OpenID Connect discovery document at:
+</details>
 
-```text
-<OIDC_ISSUER_URL>/.well-known/openid-configuration
-```
+SpaceTodo never stores passwords. On the first login it creates a local user linked to the provider's `sub` claim.
 
-### User accounts
+## 🌐 Production
 
-SpaceTodo does not maintain passwords or its own authentication credentials.
-
-On the first successful login, a local user record is created and associated with the OIDC provider's `sub` claim.
-
-Authentication therefore remains the responsibility of your OIDC provider.
-
-## 🌐 Production Deployment
-
-SpaceTodo is designed to run behind a reverse proxy or TLS terminator such as:
-
-* Caddy
-* Traefik
-* Nginx
-* nginx-proxy
-* or another HTTPS reverse proxy
-
-For a production deployment:
-
-1. Use HTTPS.
-2. Set:
-
-```env
-COOKIE_SECURE=true
-```
-
-3. Set `FRONTEND_URL` to the public application URL.
-4. Set `OIDC_REDIRECT_URI` to the corresponding public callback URL.
-5. Register exactly that callback URL with your OIDC provider.
-6. Use a strong, randomly generated `SESSION_SECRET`.
-7. Keep Docker images and dependencies up to date.
-
-Example:
+Run SpaceTodo behind an HTTPS reverse proxy (Caddy, Traefik, Nginx, …) and set:
 
 ```env
 FRONTEND_URL=https://spacetodo.example.com
@@ -266,137 +197,104 @@ OIDC_REDIRECT_URI=https://spacetodo.example.com/auth/callback
 COOKIE_SECURE=true
 ```
 
-### Database
+Register exactly that callback URL with your OIDC provider and use a strong, random `SESSION_SECRET`.
 
-PostgreSQL data is stored in the local Folder `db_data`.
+### Database & upgrades
 
-The backend synchronizes the database schema on container startup using Sequelize:
+Data lives in the Docker volume `db_data`. The backend updates the schema on startup (`sequelize.sync({ alter: true })`) and runs one-time data migrations when needed.
+
+> [!IMPORTANT]
+> **Back up before every upgrade**, especially across major versions. Upgrading to **2.0** moves all todos and notes into the new data model and removes the old tables. See the [release notes](https://github.com/Ludoo0/spaceTodo/releases).
 
 ```bash
-sequelize.sync({ alter: true })
+docker compose exec db pg_dump -U spacetodo spacetodo > spacetodo-backup.sql
 ```
 
-This automatically creates or updates all tables based on the model definitions.
+## 💻 Local development
 
-> **Important:** Back up your database before upgrading to versions that change the database schema.
-
-A PostgreSQL backup can be created with `pg_dump` against the database container.
-
-## 💻 Local Development
-
-### Try it locally in one command
-
-Requires [Bun](https://bun.sh/) and Docker.
+Try the full app locally with one command. You need [Bun](https://bun.sh) and Docker.
 
 ```bash
 ./dev.sh
 ```
 
-This starts PostgreSQL and a mock OIDC login server in Docker (`docker-compose.dev.yml`), then the backend and frontend with live reload. On first run it creates `.env.dev` with a session secret and VAPID keys for push notifications.
-
-Open <http://localhost:5173> and sign in with **any user name** on the mock login page; the same name always gets the same account. Push notifications work on `localhost` too.
+This starts PostgreSQL and a **mock login server** in Docker, then the backend and frontend with live reload. Open <http://localhost:5173> and sign in with **any user name**; the same name always gets the same account. Push notifications work on `localhost` too.
 
 ```bash
-./dev.sh stop    # stop the containers, keep the data
-./dev.sh reset   # delete all local test data
+./dev.sh stop     # stop the containers, keep the data
+./dev.sh reset    # delete all local test data
 ```
 
-### Running the parts separately
-
-For local development, install [Bun](https://bun.sh/) and run the frontend and backend separately.
-
-### Backend
+<details>
+<summary>Running backend and frontend separately</summary>
 
 ```bash
-cd backend
-bun install
-bun run dev
+cd backend && bun install && bun run dev     # API on :4000, needs DATABASE_URL
+cd frontend && bun install && bun run dev    # UI on :5173, proxies /api and /auth
 ```
 
-The backend expects a running PostgreSQL instance configured through `DATABASE_URL`.
-
-### Frontend
-
-In a second terminal:
+Checks (also run in CI):
 
 ```bash
-cd frontend
-bun install
-bun run dev
+bun run typecheck && bun run lint && bun run build
 ```
 
-The development frontend runs on:
+</details>
 
-```text
-http://localhost:5173
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+    B[Browser / PWA] --> N[Nginx<br/>static frontend]
+    N -- "/api, /auth" --> A[Bun backend<br/>Express + Sequelize]
+    A --> P[(PostgreSQL<br/>data + sessions)]
+    A -- login --> O[OIDC provider]
+    A -- Web Push --> W[Browser push services]
+    W -.-> B
 ```
 
-and proxies `/api` and `/auth` to the backend on port `4000`.
-
-## 📁 Project Structure
+| Part | Stack |
+| --- | --- |
+| Frontend | React, Vite, TypeScript, service worker for push |
+| Backend | Bun, Express, Sequelize, Zod, `openid-client`, `web-push` |
+| Database | PostgreSQL |
+| Deployment | Docker Compose, Nginx |
 
 ```text
 .
-├── frontend/              # React + Vite application
-├── backend/               # Bun + TypeScript API
-│   └── src/               # Backend source code
-├── db_data/               # PostgreSQL data volume
-├── docker-compose.yml
-├── .env.example
-└── README.md
+├── backend/                 # Bun + TypeScript API
+├── frontend/                # React + Vite app
+├── docs/screenshots/        # images for this README
+├── docker-compose.yml       # production setup
+├── docker-compose.dev.yml   # local Postgres + mock login
+├── dev.sh                   # one-command local setup
+└── .env.example
 ```
-
-## 🔒 Security
-
-SpaceTodo is designed to be self-hosted. The operator is responsible for securing the deployment and its infrastructure.
-
-At minimum:
-
-* Run the application behind HTTPS in production.
-* Never commit `.env` or other files containing secrets.
-* Use a strong, randomly generated `SESSION_SECRET`.
-* Use a dedicated OIDC client for SpaceTodo.
-* Keep Docker images and dependencies up to date.
-* Restrict direct access to PostgreSQL.
-* Back up the database regularly.
-* Do not expose PostgreSQL directly to the public internet.
-
-If you discover a security vulnerability, please **do not open a public GitHub issue** with sensitive details.
-
-Instead, please report it privately using the process described in [`SECURITY.md`](SECURITY.md).
-
-## 🤝 Contributing
-
-Contributions are welcome!
-
-Before opening a pull request:
-
-1. Fork the repository.
-2. Create a feature branch.
-3. Make your changes.
-4. Test the application locally.
-5. Open a pull request with a description of the changes.
-
-For larger changes, please open an issue first so the approach can be discussed before implementation.
 
 ## 🗺️ Roadmap
 
-Some ideas for future versions:
+- [x] Inbox, quick capture and weekly review
+- [x] Due dates, times and push reminders
+- [x] Installable web app and dark mode
+- [ ] Recurring tasks
+- [ ] Voice capture
+- [ ] "Share to SpaceTodo" from other apps
+- [ ] Search across spaces
+- [ ] Import / export
+- [ ] English interface
 
-* [ ] Attachments for notes
-* [ ] Todo due dates
-* [ ] Todo priorities
-* [ ] Search across Spaces
-* [ ] Mobile / PWA improvements
-* [ ] Import / export
-* [ ] Public API
-* [ ] More granular OIDC configuration
-* [ ] Database migrations for production deployments
+Ideas and feature requests are welcome in [Issues](https://github.com/Ludoo0/spaceTodo/issues).
 
-Suggestions and feature requests are welcome via GitHub Issues.
+## 🤝 Contributing
+
+Contributions are welcome! For larger changes, please open an issue first so we can talk about the approach. Then fork, create a branch, run the checks above and open a pull request.
+
+## 🔒 Security
+
+Please **don't** report vulnerabilities in public issues. See [`SECURITY.md`](SECURITY.md) for how to report them privately.
+
+SpaceTodo is self-hosted, so you are responsible for your deployment: use HTTPS, keep secrets out of git, don't expose PostgreSQL publicly, keep images up to date and back up regularly.
 
 ## 📄 License
 
-This project is licensed under the **MIT License**.
-
-See [`LICENSE`](LICENSE) for the full license text.
+[MIT](LICENSE)

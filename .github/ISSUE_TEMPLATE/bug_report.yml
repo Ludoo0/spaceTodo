@@ -1,0 +1,47 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to …
+        2. Click …
+        3. See …
+  - type: input
+    id: version
+    attributes:
+      label: SpaceTodo version
+      placeholder: e.g. v2.0.0 or commit hash
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - Desktop browser
+        - Phone browser
+        - Installed app (PWA)
+        - Backend / server
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser and OS, OIDC provider, how you deploy (Docker Compose, reverse proxy, …)
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant backend logs or browser console output. Remove secrets first.
+      render: text
