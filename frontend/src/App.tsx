@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { api } from "@/api";
+import { MenuIcon } from "@/components/Icons";
+import Logo from "@/components/Logo";
 import QuickCapture from "@/components/QuickCapture";
 import Sidebar from "@/components/Sidebar";
 import Capture from "@/pages/Capture";
@@ -33,12 +35,12 @@ export default function App() {
     return (
       <div className="login-screen">
         <div className="login-card">
-          <h1>SpaceTodo</h1>
+          <Logo size={44} className="login-logo" />
           <p>
-            Ein ruhiger Ort für deine Aufgaben und Notizen &mdash; sortiert nach
-            Lebensbereich.
+            Alles festhalten, einmal pro Woche sortieren, den Rest vergessen
+            dürfen.
           </p>
-          <a className="btn btn-primary" href="/auth/login">
+          <a className="btn btn-primary btn-block" href="/auth/login">
             Anmelden
           </a>
         </div>
@@ -54,7 +56,10 @@ export default function App() {
         aria-label="Menü öffnen"
         onClick={() => setSidebarOpen(true)}
       >
-        ☰ <span className="brand-mark">◆</span> SpaceTodo
+        <span className="mobile-topbar-menu">
+          <MenuIcon size={20} />
+        </span>
+        <Logo size={26} />
       </button>
 
       {sidebarOpen && (

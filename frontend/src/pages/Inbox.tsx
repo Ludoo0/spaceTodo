@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api";
 import { DueFields } from "@/components/DueEditor";
+import { CalendarIcon } from "@/components/Icons";
 import { dueInfo } from "@/lib/dates";
 import {
   ITEMS_CHANGED,
@@ -258,6 +259,7 @@ export default function Inbox() {
                           dueOpenId === item.id || rowDueLabel ? " active" : ""
                         }`}
                         title="Datum für die Aufgabe (optional)"
+                        aria-label="Datum für die Aufgabe (optional)"
                         aria-expanded={dueOpenId === item.id}
                         onClick={() =>
                           setDueOpenId((cur) =>
@@ -265,7 +267,7 @@ export default function Inbox() {
                           )
                         }
                       >
-                        📅
+                        <CalendarIcon />
                       </button>
                       <button
                         type="button"

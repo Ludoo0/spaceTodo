@@ -59,7 +59,7 @@ export default function QuickCapture() {
         onKeyDown={(e) => {
           if (e.key === "Escape") e.currentTarget.blur();
         }}
-        placeholder="Was geht dir durch den Kopf? (n)"
+        placeholder="Was geht dir durch den Kopf?"
         aria-label="Schnell erfassen"
         enterKeyHint="done"
       />
@@ -72,6 +72,11 @@ export default function QuickCapture() {
         {status === "saved" && "Im Eingang ✓"}
         {status === "error" && "Fehler – nochmal?"}
       </span>
+      {status === "idle" && (
+        <kbd className="quick-capture-key" title="Taste N fokussiert das Feld">
+          N
+        </kbd>
+      )}
     </form>
   );
 }

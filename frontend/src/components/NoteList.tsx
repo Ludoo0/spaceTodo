@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CloseIcon, PencilIcon } from "@/components/Icons";
 import type { Item } from "@/types";
 
 interface Props {
@@ -119,15 +120,16 @@ export default function NoteList({ notes, onAdd, onSave, onRemove }: Props) {
                   aria-label="Bearbeiten"
                   onClick={() => startEdit(note)}
                 >
-                  ✎
+                  <PencilIcon />
                 </button>
                 <button
                   type="button"
                   className="todo-remove"
                   title="löschen"
+                  aria-label="löschen"
                   onClick={() => onRemove(note)}
                 >
-                  ×
+                  <CloseIcon />
                 </button>
               </div>
             </li>

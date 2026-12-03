@@ -18,6 +18,13 @@ function reviewHint(settings: Settings | null): string | null {
   return `Letzte Rückschau vor ${days} Tagen`;
 }
 
+function greeting(now: Date): string {
+  const hour = now.getHours();
+  if (hour >= 5 && hour < 11) return "Guten Morgen.";
+  if (hour >= 11 && hour < 18) return "Guten Tag.";
+  return "Guten Abend.";
+}
+
 const listHandlers = {
   onToggleDone: (t: Item) => api.items.update(t.id, { done: !t.done }),
   onTogglePriority: (t: Item) =>
@@ -63,34 +70,36 @@ export default function Home() {
     (i) => i.priority && (!i.dueDate || i.dueDate > today),
   );
   const hint = reviewHint(settings);
+  const now = new Date();
 
   return (
     <div className="page">
       <header className="page-header">
-        <p className="eyebrow-plain">Heute</p>
-        <h1>{formatLongDate(new Date())}</h1>
-        <p className="page-sub">
-          Was heute ansteht, was liegen geblieben ist und was du mit ★ markiert
-          hast.
-        </p>
+        <p className="eyebrow-plain">{formatLongDate(now)}</p>
+        <h1>
+          {greeting(now)}
+          {list.length > 0 && (
+            <span className="page-title-soft">
+              {" "}
+              {list.length} {list.length === 1 ? "Ding" : "Dinge"} für heute.
+            </span>
+          )}
+        </h1>
       </header>
 
       {inboxCount > 0 && (
         <Link to="/inbox" className="inbox-banner">
-          <span className="inbox-banner-count">{inboxCount}</span>
-          <span>
-            {inboxCount === 1 ? "Eintrag" : "Einträge"} im Eingang &ndash; jetzt
-            sortieren →
-          </span>
+          <strong>
+            {inboxCount} {inboxCount === 1 ? "Gedanke" : "Gedanken"} im Eingang
+          </strong>
+          <span>{inboxCount === 1 ? "wartet" : "warten"} aufs Sortieren →</span>
         </Link>
       )}
 
       {hint && (
         <Link to="/review" className="review-banner">
-          <span className="review-banner-icon" aria-hidden="true">
-            ↻
-          </span>
-          <span>{hint} &ndash; jetzt starten →</span>
+          <strong>{hint}</strong>
+          <span>Rückschau starten →</span>
         </Link>
       )}
 
@@ -103,8 +112,8 @@ export default function Home() {
           <div className="inbox-empty">
             <p className="inbox-empty-title">Heute ist nichts fällig.</p>
             <p className="empty-hint">
-              Gib Aufgaben ein Datum (📅) oder markiere sie mit ★, damit sie
-              hier erscheinen.
+              Gib Aufgaben ein Datum oder markiere sie mit ★, damit sie hier
+              erscheinen.
             </p>
           </div>
         </div>

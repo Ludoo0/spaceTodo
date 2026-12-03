@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api";
 import { DueFields } from "@/components/DueEditor";
+import { CalendarIcon } from "@/components/Icons";
 import TodoList from "@/components/TodoList";
 import { dueInfo } from "@/lib/dates";
 import {
@@ -302,7 +303,7 @@ function InboxStep({
             aria-expanded={dateOpen}
             onClick={() => setDateOpen((o) => !o)}
           >
-            📅 {dueLabel ? dueLabel : "Datum (optional)"}
+            <CalendarIcon /> {dueLabel ? dueLabel : "Datum (optional)"}
           </button>
           {dateOpen && (
             <DueFields

@@ -2,6 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { api } from "@/api";
 import {
+  ChevronDownIcon,
+  ChevronUpIcon,
+  PencilIcon,
+  TrashIcon,
+} from "@/components/Icons";
+import Logo from "@/components/Logo";
+import {
   ITEMS_CHANGED,
   SPACES_CHANGED,
   useWindowEvents,
@@ -9,12 +16,12 @@ import {
 import type { Space, User } from "@/types";
 
 const PALETTE = [
-  "#3E7C6B",
-  "#C97B4A",
+  "#5FA38C",
+  "#6C86E0",
+  "#E39A5B",
+  "#A889D6",
+  "#D4A13F",
   "#7FA8C9",
-  "#B49CD1",
-  "#D9A441",
-  "#8FAE8B",
 ];
 
 interface SidebarProps {
@@ -113,8 +120,7 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
   return (
     <aside className={`sidebar${open ? " open" : ""}`}>
       <div className="brand">
-        <span className="brand-mark">◆</span>
-        <span>SpaceTodo</span>
+        <Logo size={28} />
       </div>
 
       <NavLink
@@ -163,7 +169,7 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
         Rückschau
       </NavLink>
 
-      <div className="sidebar-label">Deine Bereiche</div>
+      <div className="sidebar-label">Bereiche</div>
       <nav className="space-list">
         {spaces.map((s, i) => (
           <div
@@ -179,7 +185,7 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
                 aria-label="nach oben"
                 onClick={() => move(i, -1)}
               >
-                ▲
+                <ChevronUpIcon size={14} />
               </button>
               <button
                 type="button"
@@ -188,7 +194,7 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
                 aria-label="nach unten"
                 onClick={() => move(i, 1)}
               >
-                ▼
+                <ChevronDownIcon size={14} />
               </button>
             </div>
 
@@ -243,17 +249,19 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
                 type="button"
                 className="icon-btn"
                 title="Umbenennen"
+                aria-label={`${s.name} umbenennen`}
                 onClick={() => startEdit(s)}
               >
-                ✎
+                <PencilIcon size={14} />
               </button>
               <button
                 type="button"
                 className="icon-btn icon-btn-danger"
                 title="Löschen"
+                aria-label={`${s.name} löschen`}
                 onClick={() => removeSpace(s)}
               >
-                🗑
+                <TrashIcon size={14} />
               </button>
             </div>
           </div>

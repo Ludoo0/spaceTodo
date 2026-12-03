@@ -1,5 +1,6 @@
 import { useState } from "react";
 import DueEditor from "@/components/DueEditor";
+import { CalendarIcon, CheckIcon, CloseIcon } from "@/components/Icons";
 import { dueInfo, localDateString } from "@/lib/dates";
 import type { Item } from "@/types";
 
@@ -79,9 +80,10 @@ export default function TodoList({
                   type="button"
                   className="todo-check"
                   aria-label="erledigt umschalten"
+                  aria-pressed={t.done}
                   onClick={() => onToggleDone(t)}
                 >
-                  {t.done ? "✓" : ""}
+                  {t.done && <CheckIcon size={14} />}
                 </button>
               )}
               <span className="todo-title">{t.title}</span>
@@ -100,12 +102,13 @@ export default function TodoList({
                   type="button"
                   className={due ? dueClass : "todo-due-add"}
                   title={due ? "Termin ändern" : "Termin setzen"}
+                  aria-label={due ? undefined : "Termin setzen"}
                   aria-expanded={dueEditId === t.id}
                   onClick={() =>
                     setDueEditId((cur) => (cur === t.id ? null : t.id))
                   }
                 >
-                  {due ? due.label : "📅"}
+                  {due ? due.label : <CalendarIcon />}
                 </button>
               ) : (
                 due && <span className={dueClass}>{due.label}</span>
@@ -134,9 +137,10 @@ export default function TodoList({
                 type="button"
                 className="todo-remove"
                 title="löschen"
+                aria-label="löschen"
                 onClick={() => onRemove(t)}
               >
-                ×
+                <CloseIcon />
               </button>
               {onSetDue && dueEditId === t.id && (
                 <DueEditor
