@@ -163,6 +163,9 @@ SpaceTodo is configured through environment variables.
 | `FRONTEND_URL`       | Yes        | Public URL of the application               |
 | `COOKIE_SECURE`      | Production | Set to `true` when using HTTPS              |
 | `HTTP_PORT`          | No         | Port exposed by Docker, defaults to `8080`  |
+| `VAPID_PUBLIC_KEY`   | No         | Enables push notifications (with the two below); generate with `bunx web-push generate-vapid-keys` |
+| `VAPID_PRIVATE_KEY`  | No         | Private key of the VAPID key pair           |
+| `VAPID_SUBJECT`      | No         | Contact for push services, e.g. `mailto:you@example.com` |
 
 Check `.env.example` for the complete and current list of supported variables.
 
@@ -281,7 +284,26 @@ A PostgreSQL backup can be created with `pg_dump` against the database container
 
 ## 💻 Local Development
 
-Docker is recommended for running the complete application. For local development, install [Bun](https://bun.sh/) and run the frontend and backend separately.
+### Try it locally in one command
+
+Requires [Bun](https://bun.sh/) and Docker.
+
+```bash
+./dev.sh
+```
+
+This starts PostgreSQL and a mock OIDC login server in Docker (`docker-compose.dev.yml`), then the backend and frontend with live reload. On first run it creates `.env.dev` with a session secret and VAPID keys for push notifications.
+
+Open <http://localhost:5173> and sign in with **any user name** on the mock login page; the same name always gets the same account. Push notifications work on `localhost` too.
+
+```bash
+./dev.sh stop    # stop the containers, keep the data
+./dev.sh reset   # delete all local test data
+```
+
+### Running the parts separately
+
+For local development, install [Bun](https://bun.sh/) and run the frontend and backend separately.
 
 ### Backend
 

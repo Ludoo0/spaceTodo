@@ -9,9 +9,11 @@ const envSchema = z.object({
     { message: "Invalid PostgreSQL connection URL" },
   ),
   SESSION_SECRET: z.string(),
-  COOKIE_SECURE: z.coerce.boolean(),
+  // "true"/"false" (z.coerce.boolean would read the string "false" as true)
+  COOKIE_SECURE: z.stringbool().optional().default(false),
   FRONTEND_URL: z.url(),
-  OIDC_ISSUER_URL: z.httpUrl(),
+  // http(s) URL; internal host names such as "keycloak:8080" or localhost are allowed
+  OIDC_ISSUER_URL: z.url({ protocol: /^https?$/ }),
   OIDC_CLIENT_ID: z.string(),
   OIDC_CLIENT_SECRET: z.string(),
   OIDC_REDIRECT_URI: z.url(),

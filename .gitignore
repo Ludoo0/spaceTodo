@@ -4,3 +4,4 @@ dist/
 *.tsbuildinfo
 db_data/
 .idea
+.env.dev
