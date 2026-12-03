@@ -40,7 +40,10 @@ services:
       PORT: 4000
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        PUBLIC_URL: ${FRONTEND_URL:-}
     restart: unless-stopped
     container_name: spacetodo-frontend
     depends_on:

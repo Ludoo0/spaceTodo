@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api";
 import PushSettings from "@/components/PushSettings";
+import ThemeSettings from "@/components/ThemeSettings";
 import type { Settings as SettingsData } from "@/types";
 
 // Displayed Monday first; values follow JS getDay() (0 = Sonntag).
@@ -209,6 +210,8 @@ export default function Settings() {
           </div>
         </form>
       )}
+
+      <ThemeSettings />
 
       <PushSettings />
     </div>

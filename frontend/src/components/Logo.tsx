@@ -14,7 +14,15 @@ export function LogoMark({ size = 28, className }: LogoMarkProps) {
       aria-hidden="true"
       focusable="false"
     >
-      <rect x="2" y="2" width="48" height="48" rx="15" fill="#4C63D2" />
+      <rect
+        className="logo-tile"
+        x="2"
+        y="2"
+        width="48"
+        height="48"
+        rx="15"
+        fill="#4C63D2"
+      />
       <path
         d="M15 27l7 7 15-16"
         fill="none"

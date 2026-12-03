@@ -5,6 +5,9 @@ RUN bun install --frozen-lockfile
 COPY tsconfig.json vite.config.ts index.html ./
 COPY public ./public
 COPY src ./src
+# Public address for absolute Open Graph image URLs (optional)
+ARG PUBLIC_URL=""
+ENV PUBLIC_URL=$PUBLIC_URL
 RUN bun run build
 
 FROM nginx:1.27-alpine

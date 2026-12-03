@@ -4,9 +4,32 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>SpaceTodo</title>
+  <meta name="description" content="Alles festhalten, einmal pro Woche sortieren, den Rest vergessen dürfen. Selbst gehostete Aufgaben und Notizen für alle Lebensbereiche." />
+
+  <!-- Social previews -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SpaceTodo" />
+  <meta property="og:title" content="spacetodo – Kopf frei." />
+  <meta property="og:description" content="Alles festhalten, einmal pro Woche sortieren, den Rest vergessen dürfen." />
+  <meta property="og:url" content="%PUBLIC_URL%/" />
+  <meta property="og:image" content="%PUBLIC_URL%/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="spacetodo – Kopf frei. Alles festhalten, einmal pro Woche sortieren." />
+  <meta property="og:locale" content="de_DE" />
+  <meta name="twitter:card" content="summary_large_image" />
 
   <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#181d1b" media="(prefers-color-scheme: dark)" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    // Apply a saved theme before first paint (see src/lib/theme.ts)
+    try {
+      var t = localStorage.getItem("spacetodo.theme");
+      if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  </script>
 
   <!-- Favicon -->
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
