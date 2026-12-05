@@ -21,6 +21,8 @@ export interface Item {
   kind: ItemKind;
   title: string;
   body: string | null;
+  /** Optional http(s) or obsidian:// link */
+  link: string | null;
   done: boolean;
   priority: boolean;
   position: number;
@@ -42,4 +44,22 @@ export interface Settings {
   /** IANA time zone, e.g. "Europe/Berlin" */
   timezone: string;
   lastReviewAt: string | null;
+}
+
+export type ApiKeyScope = "read" | "write";
+
+export interface ApiKey {
+  id: string;
+  name: string;
+  scope: ApiKeyScope;
+  /** First characters of the key, e.g. "st_AbC1234" */
+  prefix: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+}
+
+/** Only returned once, right after creating a key */
+export interface CreatedApiKey extends ApiKey {
+  key: string;
 }

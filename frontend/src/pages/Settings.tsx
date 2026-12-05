@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api";
+import ApiKeySettings from "@/components/ApiKeySettings";
 import PushSettings from "@/components/PushSettings";
 import ThemeSettings from "@/components/ThemeSettings";
 import type { Settings as SettingsData } from "@/types";
@@ -214,6 +215,8 @@ export default function Settings() {
       <ThemeSettings />
 
       <PushSettings />
+
+      <ApiKeySettings />
     </div>
   );
 }

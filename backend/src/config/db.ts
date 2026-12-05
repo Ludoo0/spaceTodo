@@ -157,6 +157,8 @@ export class Item extends Model {
   declare kind: ItemKind;
   declare title: string;
   declare body: string | null;
+  /** Optional link, e.g. to an Obsidian note (obsidian://…) or a web page */
+  declare link: string | null;
   declare done: boolean;
   declare priority: boolean;
   declare position: number;
@@ -208,6 +210,10 @@ Item.init(
     },
     body: {
       type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    link: {
+      type: DataTypes.STRING(2000),
       allowNull: true,
     },
     done: {
@@ -322,6 +328,83 @@ PushSubscription.init(
   },
 );
 
+// ApiKey Model: personal access keys for the MCP server. Only a SHA-256 hash
+// of the key is stored; the plain key is shown once when it is created.
+export const API_KEY_SCOPES = ["read", "write"] as const;
+export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
+
+export class ApiKey extends Model {
+  declare id: string;
+  declare userId: string;
+  declare name: string;
+  declare scope: ApiKeyScope;
+  declare tokenHash: string;
+  /** First characters of the key, shown in the list to recognise it */
+  declare prefix: string;
+  declare createdAt: Date;
+  declare lastUsedAt: Date | null;
+  declare expiresAt: Date | null;
+}
+
+ApiKey.init(
+  {
+    id: {
+      type: DataTypes.STRING,
+      primaryKey: true,
+      allowNull: false,
+    },
+    userId: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      references: {
+        model: User,
+        key: "id",
+      },
+      onDelete: "CASCADE",
+      onUpdate: "CASCADE",
+    },
+    name: {
+      type: DataTypes.STRING(100),
+      allowNull: false,
+    },
+    scope: {
+      type: DataTypes.STRING(10),
+      allowNull: false,
+      defaultValue: "write",
+      validate: { isIn: [API_KEY_SCOPES as unknown as string[]] },
+    },
+    tokenHash: {
+      type: DataTypes.STRING(64),
+      allowNull: false,
+      unique: true,
+    },
+    prefix: {
+      type: DataTypes.STRING(16),
+      allowNull: false,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
+    },
+    lastUsedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    expiresAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+  },
+  {
+    sequelize,
+    modelName: "ApiKey",
+    tableName: "ApiKey",
+    timestamps: false,
+    indexes: [{ fields: ["userId"] }],
+  },
+);
+
 // Define Relationships
 User.hasMany(Space, { foreignKey: "ownerId", as: "spaces" });
 Space.belongsTo(User, { foreignKey: "ownerId", as: "owner" });
@@ -337,3 +420,6 @@ User.hasMany(PushSubscription, {
   as: "pushSubscriptions",
 });
 PushSubscription.belongsTo(User, { foreignKey: "userId", as: "user" });
+
+User.hasMany(ApiKey, { foreignKey: "userId", as: "apiKeys" });
+ApiKey.belongsTo(User, { foreignKey: "userId", as: "user" });
