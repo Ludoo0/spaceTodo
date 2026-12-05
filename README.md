@@ -40,12 +40,17 @@ Because nothing gets lost, your head doesn't have to hold on to it.
 - 🗂️ **Spaces** for each area of your life, with their own colors
 - ✅ Tasks, 💭 *maybe* items and 📝 notes inside each space
 - 📅 Due dates with optional times, ⭐ important tasks
+- 🔗 Optional link per item, e.g. to an Obsidian note (`obsidian://…`) or a web page
 
 **Stay on top of it**
 - ☀️ *Today* view across all spaces: overdue, due today, important
 - 🔄 Guided weekly review with keyboard shortcuts
 - 🔔 Web Push reminders for due tasks and your weekly review
 - ⚙️ Configurable review day, time and time zone
+
+**Works with your AI assistant**
+- 🤖 Built-in **MCP server**: let Claude and other assistants read your tasks, plan your week, tick things off and sort your inbox
+- 🔑 Personal API keys per user, read-only or read/write, with expiry
 
 **Made to feel calm**
 - 🌗 Light and dark mode (follows your system or pick one)
@@ -187,6 +192,31 @@ OIDC_REDIRECT_URI=http://localhost:8080/auth/callback
 
 SpaceTodo never stores passwords. On the first login it creates a local user linked to the provider's `sub` claim.
 
+## 🤖 MCP server (AI assistants)
+
+SpaceTodo includes a [Model Context Protocol](https://modelcontextprotocol.io) server at `${FRONTEND_URL}/mcp` (Streamable HTTP). Each user creates their own keys under **Einstellungen › KI-Assistenten (MCP)**. A key is shown only once; the server stores just its SHA-256 hash.
+
+| Tool | What it does | Key |
+| --- | --- | --- |
+| `overview` | Today's date, inbox, overdue, due in 7 days, ⭐ starred, stale tasks | read |
+| `list_spaces` | Spaces with counts | read |
+| `list_items` | Filter by kind, space, status, star, due date, or full-text search | read |
+| `get_item` | One item with its full text | read |
+| `create_item` | New task, someday item, note or inbox item, optionally with a link (web page or `obsidian://` note) | write |
+| `update_item` | Tick off, star, rename, move, sort inbox items, set due dates | write |
+| `delete_item` | Delete inbox items and notes (tasks are ticked off, not deleted) | write |
+| `create_space` | New space | write |
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http --scope user spacetodo https://spacetodo.example.com/mcp   --header "Authorization: Bearer st_..."
+```
+
+**Other clients** (Claude Desktop via [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), Cursor, …): URL `https://spacetodo.example.com/mcp`, header `Authorization: Bearer st_...`.
+
+Security notes: keys only work on `/mcp`, never on the REST API or for managing keys. Requests with a foreign `Origin` header are rejected (DNS rebinding protection), and each key is rate-limited. Deleting a key in the settings revokes it immediately.
+
 ## 🌐 Production
 
 Run SpaceTodo behind an HTTPS reverse proxy (Caddy, Traefik, Nginx, …) and set:
@@ -246,7 +276,8 @@ bun run typecheck && bun run lint && bun run build
 ```mermaid
 flowchart LR
     B[Browser / PWA] --> N[Nginx<br/>static frontend]
-    N -- "/api, /auth" --> A[Bun backend<br/>Express + Sequelize]
+    N -- "/api, /auth, /mcp" --> A[Bun backend<br/>Express + Sequelize]
+    C[AI assistant<br/>MCP client] -- "/mcp + API key" --> N
     A --> P[(PostgreSQL<br/>data + sessions)]
     A -- login --> O[OIDC provider]
     A -- Web Push --> W[Browser push services]
@@ -256,7 +287,7 @@ flowchart LR
 | Part | Stack |
 | --- | --- |
 | Frontend | React, Vite, TypeScript, service worker for push |
-| Backend | Bun, Express, Sequelize, Zod, `openid-client`, `web-push` |
+| Backend | Bun, Express, Sequelize, Zod, `openid-client`, `web-push`, MCP TypeScript SDK |
 | Database | PostgreSQL |
 | Deployment | Docker Compose, Nginx |
 
@@ -276,6 +307,8 @@ flowchart LR
 - [x] Inbox, quick capture and weekly review
 - [x] Due dates, times and push reminders
 - [x] Installable web app and dark mode
+- [x] MCP server with personal API keys
+- [ ] OAuth sign-in for MCP clients (e.g. claude.ai connectors without copying a key)
 - [ ] Recurring tasks
 - [ ] Voice capture
 - [ ] "Share to SpaceTodo" from other apps

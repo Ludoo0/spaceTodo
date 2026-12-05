@@ -29,11 +29,27 @@ const timeSchema = z
   .string()
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Format HH:MM");
 
+// Links may point to web pages or Obsidian notes; anything else (e.g.
+// "javascript:") is refused, because the frontend renders it as a link.
+const LINK_PROTOCOLS = new Set(["http:", "https:", "obsidian:"]);
+export const linkSchema = z
+  .string()
+  .trim()
+  .max(2000)
+  .refine((value) => {
+    try {
+      return LINK_PROTOCOLS.has(new URL(value).protocol);
+    } catch {
+      return false;
+    }
+  }, "Nur http(s)- oder obsidian://-Links");
+
 export const itemKindSchema = z.enum(["inbox", "task", "someday", "note"]);
 
 export const createItemSchema = z.object({
   title: z.string().trim().min(1).max(2000),
   body: z.string().max(20000).nullable().optional(),
+  link: linkSchema.nullable().optional(),
   kind: itemKindSchema.default("inbox"),
   spaceId: z.string().nullable().optional(),
   dueDate: dateSchema.nullable().optional(),
@@ -44,6 +60,7 @@ export const updateItemSchema = z
   .object({
     title: z.string().trim().min(1).max(2000).optional(),
     body: z.string().max(20000).nullable().optional(),
+    link: linkSchema.nullable().optional(),
     kind: itemKindSchema.optional(),
     spaceId: z.string().nullable().optional(),
     done: z.boolean().optional(),
@@ -90,6 +107,13 @@ export const pushSubscriptionSchema = z.object({
 
 export const pushUnsubscribeSchema = z.object({
   endpoint: z.string().min(1).max(2000),
+});
+
+export const createApiKeySchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  scope: z.enum(["read", "write"]).default("write"),
+  /** null or missing: the key never expires */
+  expiresInDays: z.number().int().min(1).max(3650).nullable().optional(),
 });
 
 export const listItemsQuerySchema = z.object({

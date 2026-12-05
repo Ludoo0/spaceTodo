@@ -91,3 +91,12 @@ export function MenuIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function LinkIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M6.5 9.5l3-3" />
+      <path d="M7 4.5l1-1a2.83 2.83 0 014 4l-1 1M9 11.5l-1 1a2.83 2.83 0 01-4-4l1-1" />
+    </Svg>
+  );
+}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import DueEditor from "@/components/DueEditor";
 import { CalendarIcon, CheckIcon, CloseIcon } from "@/components/Icons";
+import ItemLink from "@/components/ItemLink";
 import { dueInfo, localDateString } from "@/lib/dates";
 import type { Item } from "@/types";
 
@@ -87,6 +88,7 @@ export default function TodoList({
                 </button>
               )}
               <span className="todo-title">{t.title}</span>
+              <ItemLink link={t.link} />
               {showSpaceTag && t.space && (
                 <span
                   className="todo-space-tag"

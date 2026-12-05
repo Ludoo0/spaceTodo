@@ -1,9 +1,18 @@
 import { notifyItemsChanged, notifySpacesChanged } from "@/lib/itemsEvents";
-import type { Item, ItemKind, Settings, Space } from "@/types";
+import type {
+  ApiKey,
+  ApiKeyScope,
+  CreatedApiKey,
+  Item,
+  ItemKind,
+  Settings,
+  Space,
+} from "@/types";
 
 export type ItemPatch = Partial<{
   title: string;
   body: string | null;
+  link: string | null;
   kind: ItemKind;
   spaceId: string | null;
   done: boolean;
@@ -150,6 +159,7 @@ export const api = {
     create: (data: {
       title: string;
       body?: string | null;
+      link?: string | null;
       kind?: ItemKind;
       spaceId?: string | null;
       dueDate?: string | null;
@@ -194,6 +204,21 @@ export const api = {
       }),
     test: () =>
       request<{ delivered: number }>("/api/push/test", { method: "POST" }),
+  },
+
+  apiKeys: {
+    list: () => request<ApiKey[]>("/api/api-keys"),
+    create: (data: {
+      name: string;
+      scope: ApiKeyScope;
+      expiresInDays: number | null;
+    }) =>
+      request<CreatedApiKey>("/api/api-keys", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    remove: (id: string) =>
+      request<void>(`/api/api-keys/${id}`, { method: "DELETE" }),
   },
 
   settings: {

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CloseIcon, PencilIcon } from "@/components/Icons";
+import ItemLink from "@/components/ItemLink";
 import type { Item } from "@/types";
 
 interface Props {
@@ -113,6 +114,7 @@ export default function NoteList({ notes, onAdd, onSave, onRemove }: Props) {
                 {note.body && <span className="note-body">{note.body}</span>}
               </button>
               <div className="note-row-actions">
+                <ItemLink link={note.link} />
                 <button
                   type="button"
                   className="note-edit-btn"
