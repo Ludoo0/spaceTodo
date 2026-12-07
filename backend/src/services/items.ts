@@ -1,6 +1,11 @@
 import { v4 as uuidv4 } from "uuid";
 import type { z } from "zod";
-import { Item, type ItemKind, Space } from "@/config/db.ts";
+import { Item, type ItemKind, Space, sequelize, User } from "@/config/db.ts";
+import {
+  localDate,
+  nextDueDate,
+  type Recurrence,
+} from "@/services/recurrence.ts";
 import type { createItemSchema } from "@/validation/schemas.ts";
 
 // Item logic shared by the REST routes and the MCP server, so both paths
@@ -29,6 +34,7 @@ export interface UpdateItemInput {
   position?: number;
   dueDate?: string | null;
   dueTime?: string | null;
+  recurrence?: Recurrence | null;
 }
 
 export async function loadOwnedSpace(userId: string, spaceId: string) {
@@ -54,6 +60,9 @@ export async function createItem(
   const { title, body, kind } = input;
   const dueDate = input.dueDate ?? null;
   const dueTime = dueDate ? (input.dueTime ?? null) : null;
+  // A repeat rule only makes sense for a task with a due date
+  const recurrence =
+    dueDate && kind === "task" ? (input.recurrence ?? null) : null;
 
   let spaceId: string | null = null;
   if (kind !== "inbox") {
@@ -73,16 +82,22 @@ export async function createItem(
     link: input.link ?? null,
     dueDate,
     dueTime,
+    recurrence,
     priority: input.priority ?? false,
     position: await nextPosition(userId, spaceId, kind),
   });
 }
 
+/**
+ * Updates an item. Ticking off a recurring task also creates the next one
+ * (returned as `next`); the finished task keeps no rule, so unticking and
+ * ticking it again does not create a second copy.
+ */
 export async function updateItem(
   userId: string,
   itemId: string,
   input: UpdateItemInput,
-) {
+): Promise<{ item: Item; next: Item | null }> {
   const item = await loadOwnedItem(userId, itemId);
   if (!item) throw new ServiceError(404, "Eintrag nicht gefunden");
   const { title, body, done, priority, position } = input;
@@ -108,8 +123,16 @@ export async function updateItem(
       ? input.dueTime
       : item.dueTime
     : null;
+  const recurrence =
+    dueDate && kind === "task"
+      ? input.recurrence !== undefined
+        ? input.recurrence
+        : item.recurrence
+      : null;
+  const completesRecurring =
+    done === true && !item.done && recurrence !== null && dueDate !== null;
 
-  return item.update({
+  const changes = {
     title: title ?? item.title,
     ...(body !== undefined ? { body } : {}),
     ...(input.link !== undefined ? { link: input.link } : {}),
@@ -117,6 +140,7 @@ export async function updateItem(
     spaceId,
     dueDate,
     dueTime,
+    recurrence: completesRecurring ? null : recurrence,
     ...(dueDate !== item.dueDate || dueTime !== item.dueTime
       ? { remindedAt: null }
       : {}),
@@ -130,6 +154,36 @@ export async function updateItem(
         ? { position: await nextPosition(userId, spaceId, kind) }
         : {}),
     updatedAt: new Date(),
+  };
+
+  if (!completesRecurring || !recurrence || !dueDate) {
+    return { item: await item.update(changes), next: null };
+  }
+
+  const user = await User.findByPk(userId, { attributes: ["timezone"] });
+  const today = localDate(user?.timezone || "Europe/Berlin");
+  const nextDate = nextDueDate(recurrence, dueDate, today);
+
+  return sequelize.transaction(async (transaction) => {
+    const updated = await item.update(changes, { transaction });
+    const next = await Item.create(
+      {
+        id: uuidv4(),
+        ownerId: userId,
+        spaceId: updated.spaceId,
+        kind: "task",
+        title: updated.title,
+        body: updated.body,
+        link: updated.link,
+        dueDate: nextDate,
+        dueTime: updated.dueTime,
+        recurrence,
+        priority: updated.priority,
+        position: updated.position,
+      },
+      { transaction },
+    );
+    return { item: updated, next };
   });
 }
 

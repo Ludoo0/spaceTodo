@@ -128,7 +128,8 @@ router.patch("/:id", async (req, res) => {
   if (!parsed.success) return returnValidationError(res, parsed.error);
 
   try {
-    res.json(await updateItem(userId, req.params.id, parsed.data));
+    const { item } = await updateItem(userId, req.params.id, parsed.data);
+    res.json(item);
   } catch (err) {
     return sendServiceError(res, err);
   }

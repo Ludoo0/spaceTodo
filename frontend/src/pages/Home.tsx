@@ -4,7 +4,7 @@ import { api } from "@/api";
 import TodoList from "@/components/TodoList";
 import { formatLongDate, localDateString } from "@/lib/dates";
 import { ITEMS_CHANGED, useWindowEvents } from "@/lib/itemsEvents";
-import type { Item, Settings } from "@/types";
+import type { Item, Recurrence, Settings } from "@/types";
 
 const REVIEW_INTERVAL_DAYS = 7;
 
@@ -29,8 +29,12 @@ const listHandlers = {
   onToggleDone: (t: Item) => api.items.update(t.id, { done: !t.done }),
   onTogglePriority: (t: Item) =>
     api.items.update(t.id, { priority: !t.priority }),
-  onSetDue: (t: Item, dueDate: string | null, dueTime: string | null) =>
-    api.items.update(t.id, { dueDate, dueTime }),
+  onSetDue: (
+    t: Item,
+    dueDate: string | null,
+    dueTime: string | null,
+    recurrence: Recurrence | null,
+  ) => api.items.update(t.id, { dueDate, dueTime, recurrence }),
   onRemove: (t: Item) => api.items.remove(t.id),
 };
 

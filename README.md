@@ -203,7 +203,7 @@ SpaceTodo includes a [Model Context Protocol](https://modelcontextprotocol.io) s
 | `list_items` | Filter by kind, space, status, star, due date, or full-text search | read |
 | `get_item` | One item with its full text | read |
 | `create_item` | New task, someday item, note or inbox item, optionally with a link (web page or `obsidian://` note) | write |
-| `update_item` | Tick off, star, rename, move, sort inbox items, set due dates | write |
+| `update_item` | Tick off, star, rename, move, sort inbox items, set due dates and repeat rules | write |
 | `delete_item` | Delete inbox items and notes (tasks are ticked off, not deleted) | write |
 | `create_space` | New space | write |
 
@@ -309,7 +309,7 @@ flowchart LR
 - [x] Installable web app and dark mode
 - [x] MCP server with personal API keys
 - [ ] OAuth sign-in for MCP clients (e.g. claude.ai connectors without copying a key)
-- [ ] Recurring tasks
+- [x] Recurring tasks (daily, weekdays, weekly, monthly)
 - [ ] Voice capture
 - [ ] "Share to SpaceTodo" from other apps
 - [ ] Search across spaces

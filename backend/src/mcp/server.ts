@@ -12,7 +12,10 @@ import {
   ServiceError,
   updateItem,
 } from "@/services/items.ts";
-import { linkSchema } from "@/validation/schemas.ts";
+import { addDays, localDate } from "@/services/recurrence.ts";
+import { linkSchema, recurrenceSchema } from "@/validation/schemas.ts";
+
+export { addDays, localDate };
 
 const INSTRUCTIONS = `SpaceTodo is the user's personal task and notes app.
 
@@ -26,6 +29,7 @@ Data model:
 - starred (shown as ⭐ in the app) means "important / this week". The app's home page shows all open starred tasks and tasks due today or earlier.
 - link is an optional URL shown as a clickable link in the app, e.g. an Obsidian note (obsidian://open?vault=...&file=...) or a web page.
 - dueDate is "YYYY-MM-DD", dueTime "HH:MM" in the user's time zone (dueTime needs a dueDate). Tasks with a due time trigger a push reminder.
+- recurrence ("daily", "weekdays", "weekly", "monthly") makes a task with a dueDate repeat: ticking it off (done: true) creates the next task with the next due date and the same time. null stops it repeating.
 
 Start with "overview" to get today's date, the inbox and what is due. Spaces can be passed by id or by exact name.`;
 
@@ -61,26 +65,6 @@ async function run(fn: () => Promise<CallToolResult>): Promise<CallToolResult> {
   }
 }
 
-/** Today's date "YYYY-MM-DD" in the given IANA time zone. */
-export function localDate(timeZone: string, at = new Date()): string {
-  try {
-    return new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(at);
-  } catch {
-    return at.toISOString().slice(0, 10);
-  }
-}
-
-export function addDays(date: string, days: number): string {
-  return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS)
-    .toISOString()
-    .slice(0, 10);
-}
-
 type SpaceInfo = Pick<Space, "id" | "name">;
 
 function formatItem(item: Item, full = false) {
@@ -99,6 +83,7 @@ function formatItem(item: Item, full = false) {
     starred: item.priority,
     dueDate: item.dueDate,
     dueTime: item.dueTime,
+    ...(item.recurrence ? { recurrence: item.recurrence } : {}),
     ...(body ? { body } : {}),
     ...(item.link ? { link: item.link } : {}),
     createdAt: item.createdAt,
@@ -396,6 +381,9 @@ export function createMcpServer(
         starred: z.boolean().optional(),
         dueDate: dateSchema.optional().describe("YYYY-MM-DD"),
         dueTime: timeSchema.optional().describe("HH:MM, needs dueDate"),
+        recurrence: recurrenceSchema
+          .optional()
+          .describe("Repeat a task: needs dueDate"),
       },
       annotations: {
         readOnlyHint: false,
@@ -411,6 +399,8 @@ export function createMcpServer(
         }
         if (args.dueTime && !args.dueDate)
           return fail("dueTime braucht ein dueDate.");
+        if (args.recurrence && (!args.dueDate || kind !== "task"))
+          return fail("recurrence geht nur bei Aufgaben mit dueDate.");
         const spaceId =
           kind !== "inbox" && args.space
             ? (await resolveSpace(userId, args.space)).id
@@ -423,6 +413,7 @@ export function createMcpServer(
           spaceId,
           dueDate: args.dueDate ?? null,
           dueTime: args.dueTime ?? null,
+          recurrence: args.recurrence ?? null,
           priority: args.starred ?? false,
         });
         return ok(await reload(item.id));
@@ -434,7 +425,7 @@ export function createMcpServer(
     {
       title: "Eintrag ändern",
       description:
-        "Change an item: tick it off (done), star it, rename it, move it to another space or kind (e.g. sort an inbox item), set or clear the due date. Fields that are left out stay unchanged; null clears body, link, dueDate and dueTime.",
+        "Change an item: tick it off (done; for a recurring task this also creates the next one), star it, rename it, move it to another space or kind (e.g. sort an inbox item), set or clear the due date. Fields that are left out stay unchanged; null clears body, link, dueDate and dueTime.",
       inputSchema: {
         id: z.string().describe("Item id"),
         title: z.string().trim().min(1).max(2000).optional(),
@@ -449,11 +440,15 @@ export function createMcpServer(
         starred: z.boolean().optional(),
         dueDate: dateSchema.nullable().optional(),
         dueTime: timeSchema.nullable().optional(),
+        recurrence: recurrenceSchema
+          .nullable()
+          .optional()
+          .describe("Repeat rule; null stops repeating"),
       },
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
-        idempotentHint: true,
+        idempotentHint: false,
       },
     },
     (args) =>
@@ -471,11 +466,14 @@ export function createMcpServer(
           space !== undefined
             ? (await resolveSpace(userId, space)).id
             : undefined;
-        await updateItem(userId, id, {
+        const { next } = await updateItem(userId, id, {
           ...changes,
           ...(spaceId ? { spaceId } : {}),
         });
-        return ok(await reload(id));
+        const item = await reload(id);
+        return ok(
+          next ? { ...item, nextOccurrence: await reload(next.id) } : item,
+        );
       }),
   );
 

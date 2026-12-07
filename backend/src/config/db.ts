@@ -1,5 +1,6 @@
 import { DataTypes, Model, Sequelize } from "sequelize";
 import { env } from "@/config/env";
+import { RECURRENCES, type Recurrence } from "@/services/recurrence.ts";
 
 export const sequelize = new Sequelize(env.DATABASE_URL, {
   dialect: "postgres",
@@ -164,6 +165,8 @@ export class Item extends Model {
   declare position: number;
   declare dueDate: string | null;
   declare dueTime: string | null;
+  /** Repeat rule; ticking the task off creates the next one */
+  declare recurrence: Recurrence | null;
   declare remindedAt: Date | null;
   declare createdAt: Date;
   declare updatedAt: Date;
@@ -253,6 +256,12 @@ Item.init(
     dueTime: {
       type: DataTypes.STRING(5),
       allowNull: true,
+    },
+    // "daily" | "weekdays" | "weekly" | "monthly"; only set together with dueDate
+    recurrence: {
+      type: DataTypes.STRING(16),
+      allowNull: true,
+      validate: { isIn: [RECURRENCES as unknown as string[]] },
     },
     // When the push reminder for dueDate + dueTime was sent
     remindedAt: {

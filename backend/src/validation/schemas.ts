@@ -1,5 +1,6 @@
 import type { Response } from "express";
 import { z } from "zod";
+import { RECURRENCES } from "@/services/recurrence.ts";
 
 export const createSpaceSchema = z.object({
   name: z.string().min(1).trim(),
@@ -44,6 +45,8 @@ export const linkSchema = z
     }
   }, "Nur http(s)- oder obsidian://-Links");
 
+export const recurrenceSchema = z.enum(RECURRENCES);
+
 export const itemKindSchema = z.enum(["inbox", "task", "someday", "note"]);
 
 export const createItemSchema = z.object({
@@ -54,6 +57,7 @@ export const createItemSchema = z.object({
   spaceId: z.string().nullable().optional(),
   dueDate: dateSchema.nullable().optional(),
   dueTime: timeSchema.nullable().optional(),
+  recurrence: recurrenceSchema.nullable().optional(),
 });
 
 export const updateItemSchema = z
@@ -68,6 +72,7 @@ export const updateItemSchema = z
     position: z.number().int().optional(),
     dueDate: dateSchema.nullable().optional(),
     dueTime: timeSchema.nullable().optional(),
+    recurrence: recurrenceSchema.nullable().optional(),
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: "Atleast one field must be provided",

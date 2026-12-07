@@ -1,9 +1,9 @@
 import { useState } from "react";
-import DueEditor from "@/components/DueEditor";
+import DueEditor, { RECURRENCE_LABELS } from "@/components/DueEditor";
 import { CalendarIcon, CheckIcon, CloseIcon } from "@/components/Icons";
 import ItemLink from "@/components/ItemLink";
 import { dueInfo, localDateString } from "@/lib/dates";
-import type { Item } from "@/types";
+import type { Item, Recurrence } from "@/types";
 
 interface Props {
   items: Item[];
@@ -19,6 +19,7 @@ interface Props {
     item: Item,
     dueDate: string | null,
     dueTime: string | null,
+    recurrence: Recurrence | null,
   ) => void;
   onRemove: (item: Item) => void;
   showSpaceTag?: boolean;
@@ -74,6 +75,15 @@ export default function TodoList({
           const dueClass = `todo-due${due?.overdue && !t.done ? " overdue" : ""}${
             due?.isToday && !t.done ? " today" : ""
           }`;
+          const repeatMark = t.recurrence && (
+            <span
+              className="todo-repeat"
+              title={`Wiederholt sich: ${RECURRENCE_LABELS[t.recurrence]}`}
+            >
+              {" "}
+              ↻
+            </span>
+          );
           return (
             <li key={t.id} className={`todo-row${t.done ? " done" : ""}`}>
               {onToggleDone && (
@@ -111,9 +121,15 @@ export default function TodoList({
                   }
                 >
                   {due ? due.label : <CalendarIcon />}
+                  {repeatMark}
                 </button>
               ) : (
-                due && <span className={dueClass}>{due.label}</span>
+                due && (
+                  <span className={dueClass}>
+                    {due.label}
+                    {repeatMark}
+                  </span>
+                )
               )}
               {onPromote && (
                 <button
@@ -148,7 +164,8 @@ export default function TodoList({
                 <DueEditor
                   dueDate={t.dueDate}
                   dueTime={t.dueTime}
-                  onSave={(d, time) => onSetDue(t, d, time)}
+                  recurrence={t.recurrence}
+                  onSave={(d, time, repeat) => onSetDue(t, d, time, repeat)}
                   onClose={() => setDueEditId(null)}
                 />
               )}

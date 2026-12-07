@@ -14,6 +14,8 @@ export interface Space {
 
 export type ItemKind = "inbox" | "task" | "someday" | "note";
 
+export type Recurrence = "daily" | "weekdays" | "weekly" | "monthly";
+
 export interface Item {
   id: string;
   ownerId: string;
@@ -30,6 +32,8 @@ export interface Item {
   dueDate: string | null;
   /** "HH:MM", only set together with dueDate */
   dueTime: string | null;
+  /** Repeat rule, only set together with dueDate */
+  recurrence: Recurrence | null;
   createdAt: string;
   updatedAt: string;
   completedAt: string | null;

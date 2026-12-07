@@ -115,8 +115,8 @@ export default function SpacePage() {
             onTogglePriority={(t) =>
               api.items.update(t.id, { priority: !t.priority })
             }
-            onSetDue={(t, dueDate, dueTime) =>
-              api.items.update(t.id, { dueDate, dueTime })
+            onSetDue={(t, dueDate, dueTime, recurrence) =>
+              api.items.update(t.id, { dueDate, dueTime, recurrence })
             }
             onRemove={(t) => api.items.remove(t.id)}
             emptyLabel="Noch keine Aufgaben in diesem Space."
