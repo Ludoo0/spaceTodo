@@ -1,5 +1,13 @@
 import { useState } from "react";
 import { addDays, localDateString, nextMonday } from "@/lib/dates";
+import type { Recurrence } from "@/types";
+
+export const RECURRENCE_LABELS: Record<Recurrence, string> = {
+  daily: "Täglich",
+  weekdays: "Werktags",
+  weekly: "Wöchentlich",
+  monthly: "Monatlich",
+};
 
 interface DueFieldsProps {
   date: string;
@@ -58,7 +66,12 @@ export function DueFields({ date, time, onChange, onPreset }: DueFieldsProps) {
 interface DueEditorProps {
   dueDate: string | null;
   dueTime: string | null;
-  onSave: (dueDate: string | null, dueTime: string | null) => void;
+  recurrence: Recurrence | null;
+  onSave: (
+    dueDate: string | null,
+    dueTime: string | null,
+    recurrence: Recurrence | null,
+  ) => void;
   onClose: () => void;
 }
 
@@ -66,14 +79,16 @@ interface DueEditorProps {
 export default function DueEditor({
   dueDate,
   dueTime,
+  recurrence,
   onSave,
   onClose,
 }: DueEditorProps) {
   const [date, setDate] = useState(dueDate ?? "");
   const [time, setTime] = useState(dueTime ?? "");
+  const [repeat, setRepeat] = useState<Recurrence | "">(recurrence ?? "");
 
   function save(d: string, t: string) {
-    onSave(d || null, d && t ? t : null);
+    onSave(d || null, d && t ? t : null, d && repeat ? repeat : null);
     onClose();
   }
 
@@ -97,6 +112,20 @@ export default function DueEditor({
         }}
         onPreset={(d) => save(d, time)}
       />
+      <select
+        className="due-input due-repeat"
+        value={repeat}
+        disabled={!date}
+        onChange={(e) => setRepeat(e.target.value as Recurrence | "")}
+        aria-label="Wiederholen"
+      >
+        <option value="">Nicht wiederholen</option>
+        {Object.entries(RECURRENCE_LABELS).map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </select>
       <div className="due-editor-actions">
         {dueDate && (
           <button

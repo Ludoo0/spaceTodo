@@ -5,6 +5,7 @@ import type {
   CreatedApiKey,
   Item,
   ItemKind,
+  Recurrence,
   Settings,
   Space,
 } from "@/types";
@@ -20,6 +21,7 @@ export type ItemPatch = Partial<{
   position: number;
   dueDate: string | null;
   dueTime: string | null;
+  recurrence: Recurrence | null;
 }>;
 
 export type SettingsPatch = Partial<
