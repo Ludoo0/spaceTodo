@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
-import { api } from "@/api";
+import { api, loginUrl } from "@/api";
 import { MenuIcon } from "@/components/Icons";
 import Logo from "@/components/Logo";
 import QuickCapture from "@/components/QuickCapture";
 import Sidebar from "@/components/Sidebar";
 import Capture from "@/pages/Capture";
+import Connect from "@/pages/Connect";
 import Home from "@/pages/Home";
 import Inbox from "@/pages/Inbox";
 import Review from "@/pages/Review";
@@ -40,13 +41,16 @@ export default function App() {
             Alles festhalten, einmal pro Woche sortieren, den Rest vergessen
             dürfen.
           </p>
-          <a className="btn btn-primary btn-block" href="/auth/login">
+          <a className="btn btn-primary btn-block" href={loginUrl()}>
             Anmelden
           </a>
         </div>
       </div>
     );
   }
+
+  // Consent page for AI assistants, without the rest of the app around it
+  if (location.pathname === "/connect") return <Connect user={user} />;
 
   return (
     <div className="shell">

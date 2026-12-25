@@ -6,6 +6,15 @@ import { env } from "@/config/env";
 
 const router = Router();
 
+/** Only the consent page may be opened after a login (no open redirects). */
+function safeReturnTo(value: unknown): string | undefined {
+  return typeof value === "string" &&
+    value.length <= 10_000 &&
+    /^\/connect\?request=[\w.-]+$/.test(value)
+    ? value
+    : undefined;
+}
+
 router.get("/login", async (req, res, next) => {
   try {
     const client = await getOidcClient();
@@ -14,7 +23,12 @@ router.get("/login", async (req, res, next) => {
     const state = generators.state();
     const nonce = generators.nonce();
 
-    req.session.oidc = { code_verifier, state, nonce };
+    req.session.oidc = {
+      code_verifier,
+      state,
+      nonce,
+      returnTo: safeReturnTo(req.query.returnTo),
+    };
 
     const url = client.authorizationUrl({
       scope: env.OIDC_SCOPES,
@@ -71,7 +85,11 @@ router.get("/callback", async (req, res, next) => {
     delete req.session.oidc;
     req.session.userId = user.id;
 
-    res.redirect(env.FRONTEND_URL || "/");
+    res.redirect(
+      pending.returnTo
+        ? new URL(pending.returnTo, env.FRONTEND_URL).href
+        : env.FRONTEND_URL,
+    );
   } catch (err) {
     next(err);
   }

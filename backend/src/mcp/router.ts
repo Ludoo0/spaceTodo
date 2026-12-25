@@ -1,14 +1,15 @@
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
+import type { OAuthTokenVerifier } from "@modelcontextprotocol/sdk/server/auth/provider.js";
+import { getOAuthProtectedResourceMetadataUrl } from "@modelcontextprotocol/sdk/server/auth/router.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { type Request, type Response, Router } from "express";
 import rateLimit from "express-rate-limit";
-import type { ApiKeyScope } from "@/config/db.ts";
-import { apiKeyVerifier } from "@/security/apiKeys";
+import type { McpScope } from "@/config/db.ts";
 import { createMcpServer } from "./server";
 
-// MCP endpoint (Streamable HTTP, stateless). Authenticated only with a
-// personal API key ("Authorization: Bearer st_..."), never with the session
-// cookie, so CSRF does not apply here. Mounted before the session middleware.
+// MCP endpoint (Streamable HTTP, stateless). Authenticated only with
+// an OAuth access token, never with the session cookie, so CSRF does not apply
+// here. Mounted before the session middleware.
 
 function jsonRpcError(
   res: Response,
@@ -21,7 +22,12 @@ function jsonRpcError(
     .json({ jsonrpc: "2.0", error: { code, message }, id: null });
 }
 
-export function createMcpRouter(allowedOrigins: string[]): Router {
+export function createMcpRouter(options: {
+  allowedOrigins: string[];
+  verifier: OAuthTokenVerifier;
+  mcpUrl: URL;
+}): Router {
+  const { allowedOrigins, verifier, mcpUrl } = options;
   const router = Router();
 
   // Protection against DNS rebinding: browsers always send Origin, so only
@@ -35,7 +41,15 @@ export function createMcpRouter(allowedOrigins: string[]): Router {
     next();
   });
 
-  router.use(requireBearerAuth({ verifier: apiKeyVerifier }));
+  // The 401 answer points clients to the OAuth metadata, which starts the
+  // sign-in (e.g. /mcp in Claude Code).
+  router.use(
+    requireBearerAuth({
+      verifier,
+      expectedResource: mcpUrl,
+      resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(mcpUrl),
+    }),
+  );
 
   router.use(
     rateLimit({
@@ -55,11 +69,11 @@ export function createMcpRouter(allowedOrigins: string[]): Router {
     if (!auth || typeof userId !== "string") {
       return jsonRpcError(res, 401, -32001, "unauthenticated");
     }
-    const scope: ApiKeyScope = auth.scopes.includes("write") ? "write" : "read";
+    const scope: McpScope = auth.scopes.includes("write") ? "write" : "read";
 
     try {
       // A fresh server and transport per request (stateless mode) keeps
-      // requests of different users and keys strictly apart.
+      // requests of different users and clients strictly apart.
       const server = createMcpServer({ userId, scope });
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,

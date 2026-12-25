@@ -114,11 +114,10 @@ export const pushUnsubscribeSchema = z.object({
   endpoint: z.string().min(1).max(2000),
 });
 
-export const createApiKeySchema = z.object({
-  name: z.string().trim().min(1).max(100),
-  scope: z.enum(["read", "write"]).default("write"),
-  /** null or missing: the key never expires */
-  expiresInDays: z.number().int().min(1).max(3650).nullable().optional(),
+export const decideConnectionSchema = z.object({
+  request: z.string().min(1).max(10_000),
+  allow: z.boolean(),
+  scope: z.enum(["read", "write"]).default("read"),
 });
 
 export const listItemsQuerySchema = z.object({

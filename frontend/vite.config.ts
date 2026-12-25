@@ -24,6 +24,9 @@ export default defineConfig({
       "/api": "http://localhost:4000",
       "/auth": "http://localhost:4000",
       "/mcp": "http://localhost:4000",
+      // OAuth sign-in for MCP clients
+      "/.well-known/oauth-": "http://localhost:4000",
+      "^/(authorize|token|register|revoke)(\\?.*)?$": "http://localhost:4000",
     },
   },
 });

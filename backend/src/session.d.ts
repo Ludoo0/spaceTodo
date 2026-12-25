@@ -7,6 +7,8 @@ declare module "express-session" {
       code_verifier: string;
       state: string;
       nonce: string;
+      /** Path to open after the login, only ever the consent page */
+      returnTo?: string;
     };
   }
 }

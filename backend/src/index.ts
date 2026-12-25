@@ -9,10 +9,10 @@ import pg from "pg";
 import { sequelize } from "@/config/db.ts";
 import { env } from "@/config/env";
 import { migrateLegacyTables } from "@/config/migrate.ts";
-import { createMcpRouter } from "@/mcp/router";
+import { mountMcp } from "@/mcp/mount";
 import { startPushScheduler } from "@/push/push.ts";
-import apiKeyRoutes from "@/routes/apiKeys";
 import authRoutes from "@/routes/auth";
+import connectionRoutes from "@/routes/connections";
 import itemRoutes from "@/routes/items";
 import pushRoutes from "@/routes/push";
 import settingsRoutes from "@/routes/settings";
@@ -43,9 +43,9 @@ app.use(
   }),
 );
 
-// MCP server for AI assistants. Uses personal API keys instead of the
-// session cookie, so it is mounted before session and CSRF handling.
-app.use("/mcp", createMcpRouter(allowedOrigins));
+// MCP server for AI assistants and its OAuth endpoints. They use tokens instead
+// of the session cookie, so they are mounted before session and CSRF handling.
+mountMcp(app, allowedOrigins);
 
 app.use(
   session({
@@ -87,7 +87,7 @@ app.use("/auth", authRoutes);
 app.use("/api/spaces", spaceRoutes);
 app.use("/api/items", itemRoutes);
 app.use("/api/settings", settingsRoutes);
-app.use("/api/api-keys", apiKeyRoutes);
+app.use("/api/connections", connectionRoutes);
 app.use("/api/push", pushRoutes);
 
 app.get("/healthz", (_req, res) => res.json({ ok: true }));

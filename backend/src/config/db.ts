@@ -341,80 +341,93 @@ PushSubscription.init(
   },
 );
 
-// ApiKey Model: personal access keys for the MCP server. Only a SHA-256 hash
-// of the key is stored; the plain key is shown once when it is created.
-export const API_KEY_SCOPES = ["read", "write"] as const;
-export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
+// McpConnection Model: an AI assistant the user has signed in to the MCP
+// server (OAuth). Deleting it also deletes its tokens and ends the access.
+export const MCP_SCOPES = ["read", "write"] as const;
+export type McpScope = (typeof MCP_SCOPES)[number];
 
-export class ApiKey extends Model {
+export class McpConnection extends Model {
   declare id: string;
   declare userId: string;
-  declare name: string;
-  declare scope: ApiKeyScope;
-  declare tokenHash: string;
-  /** First characters of the key, shown in the list to recognise it */
-  declare prefix: string;
+  /** SHA-256 hash of the OAuth client id */
+  declare clientHash: string;
+  /** Name the client gave itself, e.g. "Claude Code" */
+  declare clientName: string;
+  declare scope: McpScope;
   declare createdAt: Date;
   declare lastUsedAt: Date | null;
-  declare expiresAt: Date | null;
 }
 
-ApiKey.init(
+McpConnection.init(
   {
-    id: {
-      type: DataTypes.STRING,
-      primaryKey: true,
-      allowNull: false,
-    },
+    id: { type: DataTypes.STRING, primaryKey: true, allowNull: false },
     userId: {
       type: DataTypes.STRING,
       allowNull: false,
-      references: {
-        model: User,
-        key: "id",
-      },
+      references: { model: User, key: "id" },
       onDelete: "CASCADE",
       onUpdate: "CASCADE",
     },
-    name: {
-      type: DataTypes.STRING(100),
-      allowNull: false,
-    },
+    clientHash: { type: DataTypes.STRING(64), allowNull: false },
+    clientName: { type: DataTypes.STRING(200), allowNull: false },
     scope: {
       type: DataTypes.STRING(10),
       allowNull: false,
-      defaultValue: "write",
-      validate: { isIn: [API_KEY_SCOPES as unknown as string[]] },
-    },
-    tokenHash: {
-      type: DataTypes.STRING(64),
-      allowNull: false,
-      unique: true,
-    },
-    prefix: {
-      type: DataTypes.STRING(16),
-      allowNull: false,
+      validate: { isIn: [MCP_SCOPES as unknown as string[]] },
     },
     createdAt: {
       type: DataTypes.DATE,
       allowNull: false,
       defaultValue: DataTypes.NOW,
     },
-    lastUsedAt: {
-      type: DataTypes.DATE,
-      allowNull: true,
-    },
-    expiresAt: {
-      type: DataTypes.DATE,
-      allowNull: true,
-    },
+    lastUsedAt: { type: DataTypes.DATE, allowNull: true },
   },
   {
     sequelize,
-    modelName: "ApiKey",
-    tableName: "ApiKey",
+    modelName: "McpConnection",
+    tableName: "McpConnection",
     timestamps: false,
     indexes: [{ fields: ["userId"] }],
+  },
+);
+
+// McpToken Model: access and refresh tokens of a connection, stored only as
+// SHA-256 hashes.
+export type McpTokenKind = "access" | "refresh";
+
+export class McpToken extends Model {
+  declare tokenHash: string;
+  declare connectionId: string;
+  declare kind: McpTokenKind;
+  declare expiresAt: Date;
+  /** Refresh tokens: when it was replaced by a new one */
+  declare usedAt: Date | null;
+}
+
+McpToken.init(
+  {
+    tokenHash: {
+      type: DataTypes.STRING(64),
+      primaryKey: true,
+      allowNull: false,
+    },
+    connectionId: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      references: { model: McpConnection, key: "id" },
+      onDelete: "CASCADE",
+      onUpdate: "CASCADE",
+    },
+    kind: { type: DataTypes.STRING(10), allowNull: false },
+    expiresAt: { type: DataTypes.DATE, allowNull: false },
+    usedAt: { type: DataTypes.DATE, allowNull: true },
+  },
+  {
+    sequelize,
+    modelName: "McpToken",
+    tableName: "McpToken",
+    timestamps: false,
+    indexes: [{ fields: ["connectionId"] }],
   },
 );
 
@@ -434,5 +447,11 @@ User.hasMany(PushSubscription, {
 });
 PushSubscription.belongsTo(User, { foreignKey: "userId", as: "user" });
 
-User.hasMany(ApiKey, { foreignKey: "userId", as: "apiKeys" });
-ApiKey.belongsTo(User, { foreignKey: "userId", as: "user" });
+User.hasMany(McpConnection, { foreignKey: "userId", as: "mcpConnections" });
+McpConnection.belongsTo(User, { foreignKey: "userId", as: "user" });
+
+McpConnection.hasMany(McpToken, { foreignKey: "connectionId", as: "tokens" });
+McpToken.belongsTo(McpConnection, {
+  foreignKey: "connectionId",
+  as: "connection",
+});

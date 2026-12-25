@@ -50,7 +50,7 @@ Because nothing gets lost, your head doesn't have to hold on to it.
 
 **Works with your AI assistant**
 - 🤖 Built-in **MCP server**: let Claude and other assistants read your tasks, plan your week, tick things off and sort your inbox
-- 🔑 Personal API keys per user, read-only or read/write, with expiry
+- 🔑 Sign in from the assistant (OAuth), read-only or read/write, no keys to copy
 
 **Made to feel calm**
 - 🌗 Light and dark mode (follows your system or pick one)
@@ -194,9 +194,9 @@ SpaceTodo never stores passwords. On the first login it creates a local user lin
 
 ## 🤖 MCP server (AI assistants)
 
-SpaceTodo includes a [Model Context Protocol](https://modelcontextprotocol.io) server at `${FRONTEND_URL}/mcp` (Streamable HTTP). Each user creates their own keys under **Einstellungen › KI-Assistenten (MCP)**. A key is shown only once; the server stores just its SHA-256 hash.
+SpaceTodo includes a [Model Context Protocol](https://modelcontextprotocol.io) server at `${FRONTEND_URL}/mcp` (Streamable HTTP). Assistants sign in with OAuth: the browser opens, you log in as usual and choose whether the assistant may only read or also change things. There are no API keys.
 
-| Tool | What it does | Key |
+| Tool | What it does | Access |
 | --- | --- | --- |
 | `overview` | Today's date, inbox, overdue, due in 7 days, ⭐ starred, stale tasks | read |
 | `list_spaces` | Spaces with counts | read |
@@ -210,12 +210,19 @@ SpaceTodo includes a [Model Context Protocol](https://modelcontextprotocol.io) s
 **Claude Code**
 
 ```bash
-claude mcp add --transport http --scope user spacetodo https://spacetodo.example.com/mcp   --header "Authorization: Bearer st_..."
+claude mcp add --transport http --scope user spacetodo https://spacetodo.example.com/mcp
 ```
 
-**Other clients** (Claude Desktop via [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), Cursor, …): URL `https://spacetodo.example.com/mcp`, header `Authorization: Bearer st_...`.
+Then run `/mcp` in Claude Code, pick **spacetodo** and choose **Authenticate**.
 
-Security notes: keys only work on `/mcp`, never on the REST API or for managing keys. Requests with a foreign `Origin` header are rejected (DNS rebinding protection), and each key is rate-limited. Deleting a key in the settings revokes it immediately.
+**Other clients** need support for MCP sign-in (OAuth with dynamic client registration). The URL is `https://spacetodo.example.com/mcp`.
+
+Connected assistants are listed under **Einstellungen › KI-Assistenten (MCP)**; **Trennen** ends their access immediately.
+
+Security notes: authorization code flow with PKCE, access tokens valid for one hour, refresh tokens that change on every use and expire after 90 days without use. Only SHA-256 hashes of tokens are stored, and they work only on `/mcp`, never on the REST API. Requests with a foreign `Origin` header are rejected (DNS rebinding protection), and each connection is rate-limited. The MCP server needs HTTPS (or `localhost`) and is turned off otherwise. Changing `SESSION_SECRET` means assistants have to be set up again.
+
+> [!IMPORTANT]
+> API keys from version 2.1 (`st_...`) no longer work. Remove the old entry (`claude mcp remove --scope user spacetodo`), add the server again as shown above and sign in.
 
 ## 🌐 Production
 
@@ -277,7 +284,7 @@ bun run typecheck && bun run lint && bun run build
 flowchart LR
     B[Browser / PWA] --> N[Nginx<br/>static frontend]
     N -- "/api, /auth, /mcp" --> A[Bun backend<br/>Express + Sequelize]
-    C[AI assistant<br/>MCP client] -- "/mcp + API key" --> N
+    C[AI assistant<br/>MCP client] -- "/mcp + OAuth" --> N
     A --> P[(PostgreSQL<br/>data + sessions)]
     A -- login --> O[OIDC provider]
     A -- Web Push --> W[Browser push services]
@@ -307,8 +314,7 @@ flowchart LR
 - [x] Inbox, quick capture and weekly review
 - [x] Due dates, times and push reminders
 - [x] Installable web app and dark mode
-- [x] MCP server with personal API keys
-- [ ] OAuth sign-in for MCP clients (e.g. claude.ai connectors without copying a key)
+- [x] MCP server with OAuth sign-in
 - [x] Recurring tasks (daily, weekdays, weekly, monthly)
 - [ ] Voice capture
 - [ ] "Share to SpaceTodo" from other apps
