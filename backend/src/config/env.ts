@@ -11,6 +11,14 @@ const envSchema = z.object({
   SESSION_SECRET: z.string(),
   // "true"/"false" (z.coerce.boolean would read the string "false" as true)
   COOKIE_SECURE: z.stringbool().optional().default(false),
+  // Number of reverse proxies in front of the backend, including the bundled
+  // nginx. Too low: all visitors share one IP address and thus the rate limits.
+  // Too high: clients can fake their address with X-Forwarded-For.
+  TRUST_PROXY: z
+    .string()
+    .regex(/^\d$/, "Expected a number from 0 to 9")
+    .default("1")
+    .transform(Number),
   FRONTEND_URL: z.url(),
   // http(s) URL; internal host names such as "keycloak:8080" or localhost are allowed
   OIDC_ISSUER_URL: z.url({ protocol: /^https?$/ }),
