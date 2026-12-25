@@ -3,8 +3,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { Op, type WhereOptions } from "sequelize";
 import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
-import { Item, Space, sequelize, User } from "@/config/db.ts";
-import type { ApiKeyAuth } from "@/security/apiKeys";
+import { Item, type McpScope, Space, sequelize, User } from "@/config/db.ts";
 import {
   createItem,
   deleteItem,
@@ -125,9 +124,10 @@ async function userTimeZone(userId: string): Promise<string> {
 // ---------- server ----------
 
 /** Creates an MCP server bound to one authenticated user (one per request). */
-export function createMcpServer(
-  auth: Pick<ApiKeyAuth, "userId" | "scope">,
-): McpServer {
+export function createMcpServer(auth: {
+  userId: string;
+  scope: McpScope;
+}): McpServer {
   const { userId } = auth;
   const canWrite = auth.scope === "write";
 
@@ -136,7 +136,7 @@ export function createMcpServer(
     {
       instructions: canWrite
         ? INSTRUCTIONS
-        : `${INSTRUCTIONS}\n\nThis API key is read-only: changing data is not possible.`,
+        : `${INSTRUCTIONS}\n\nThis connection is read-only: changing data is not possible.`,
     },
   );
 
