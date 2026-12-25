@@ -16,6 +16,11 @@ function describe(link: string): string | null {
   }
 }
 
+/** Links the app shows; the server accepts the same protocols. */
+export function isSafeLink(link: string): boolean {
+  return describe(link) !== null;
+}
+
 /** Small icon link for an item's optional link (web page or Obsidian note). */
 export default function ItemLink({ link }: { link: string | null }) {
   if (!link) return null;
