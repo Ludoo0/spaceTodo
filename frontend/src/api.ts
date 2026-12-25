@@ -182,6 +182,11 @@ export const api = {
         }),
         notifyItemsChanged,
       ),
+    /** Items in all spaces and the inbox with `text` in title or body. */
+    search: (text: string) =>
+      request<{ items: Item[]; hasMore: boolean }>(
+        `/api/items/search?q=${encodeURIComponent(text)}`,
+      ),
     update: (id: string, data: ItemPatch) =>
       notifying(
         request<Item>(`/api/items/${id}`, {

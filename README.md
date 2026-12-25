@@ -46,6 +46,7 @@ Because nothing gets lost, your head doesn't have to hold on to it.
 - ☀️ *Today* view across all spaces: overdue, due today, important
 - 🔄 Guided weekly review with keyboard shortcuts
 - 🔔 Web Push reminders for due tasks and your weekly review
+- 🔍 Search across all spaces and the inbox (press `/`)
 - ⚙️ Configurable review day, time and time zone
 
 **Works with your AI assistant**
@@ -325,9 +326,9 @@ flowchart LR
 - [x] Installable web app and dark mode
 - [x] MCP server with OAuth sign-in
 - [x] Recurring tasks (daily, weekdays, weekly, monthly)
+- [x] Search across spaces
 - [ ] Voice capture
 - [ ] "Share to SpaceTodo" from other apps
-- [ ] Search across spaces
 - [ ] Import / export
 - [ ] English interface
 

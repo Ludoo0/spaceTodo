@@ -13,6 +13,7 @@ import {
   SPACES_CHANGED,
   useWindowEvents,
 } from "@/lib/itemsEvents";
+import { isTypingTarget } from "@/lib/keyboard";
 import type { Space, User } from "@/types";
 
 const PALETTE = [
@@ -66,6 +67,18 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
   // api.spaces/api.items mutations broadcast these events.
   useWindowEvents([SPACES_CHANGED], load);
   useWindowEvents([ITEMS_CHANGED], loadInboxCount);
+
+  // Global shortcut: "/" opens the search.
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTypingTarget(e.target)) return;
+      e.preventDefault();
+      navigate("/search");
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [navigate]);
 
   async function createSpace(e: React.FormEvent) {
     e.preventDefault();
@@ -147,6 +160,17 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
             {inboxCount}
           </span>
         )}
+      </NavLink>
+
+      <NavLink
+        to="/search"
+        onClick={onNavigate}
+        title="Taste / öffnet die Suche"
+        className={({ isActive }) =>
+          `nav-item nav-search${isActive ? " active" : ""}`
+        }
+      >
+        Suche
       </NavLink>
 
       <NavLink

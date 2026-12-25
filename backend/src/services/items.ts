@@ -1,3 +1,4 @@
+import { Op, type WhereOptions } from "sequelize";
 import { v4 as uuidv4 } from "uuid";
 import type { z } from "zod";
 import { Item, type ItemKind, Space, sequelize, User } from "@/config/db.ts";
@@ -35,6 +36,17 @@ export interface UpdateItemInput {
   dueDate?: string | null;
   dueTime?: string | null;
   recurrence?: Recurrence | null;
+}
+
+/** Matches items that contain the text in their title or body. */
+export function containsText(text: string): WhereOptions {
+  const pattern = `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+  return {
+    [Op.or]: [
+      { title: { [Op.iLike]: pattern } },
+      { body: { [Op.iLike]: pattern } },
+    ],
+  };
 }
 
 export async function loadOwnedSpace(userId: string, spaceId: string) {

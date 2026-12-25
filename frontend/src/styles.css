@@ -1492,6 +1492,71 @@ button.todo-due:hover {
   color: var(--accent-ink);
 }
 
+/* --- search page --- */
+
+.search-input {
+  margin-bottom: 20px;
+}
+
+.search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-row);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+
+.search-result:hover {
+  border-color: var(--control-border);
+}
+
+.search-result-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.search-result-title {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.search-result.done .search-result-title {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--control-border);
+}
+
+.search-result-body {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-result-kind {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 /* --- capture page --- */
 
 .capture-page {
