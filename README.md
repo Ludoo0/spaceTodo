@@ -252,7 +252,7 @@ Register exactly that callback URL with your OIDC provider and use a strong, ran
 Data lives in the Docker volume `db_data`. The backend updates the schema on startup (`sequelize.sync({ alter: true })`) and runs one-time data migrations when needed.
 
 > [!IMPORTANT]
-> **Back up before every upgrade**, especially across major versions. Upgrading to **2.0** moves all todos and notes into the new data model and removes the old tables. See the [release notes](https://github.com/Ludoo0/spaceTodo/releases).
+> **Back up before every upgrade**, especially across major versions. Upgrading to **2.0** moves all todos and notes into the new data model and removes the old tables. Upgrading to **3.0** replaces API keys for the MCP server with OAuth sign-in, so assistants have to be connected again. See the [release notes](https://github.com/Ludoo0/spaceTodo/releases).
 
 ```bash
 docker compose exec db pg_dump -U spacetodo spacetodo > spacetodo-backup.sql

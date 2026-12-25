@@ -6,8 +6,8 @@ Only the latest release of SpaceTodo receives security fixes. Please update befo
 
 | Version | Supported |
 | ------- | --------- |
-| 2.x     | ✅        |
-| < 2.0   | ❌        |
+| 3.x     | ✅        |
+| < 3.0   | ❌        |
 
 ## Reporting a vulnerability
 

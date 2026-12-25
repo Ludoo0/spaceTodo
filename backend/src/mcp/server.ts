@@ -14,6 +14,7 @@ import {
 } from "@/services/items.ts";
 import { addDays, localDate } from "@/services/recurrence.ts";
 import { linkSchema, recurrenceSchema } from "@/validation/schemas.ts";
+import { version } from "../../package.json";
 
 export { addDays, localDate };
 
@@ -133,7 +134,7 @@ export function createMcpServer(auth: {
   const canWrite = auth.scope === "write";
 
   const server = new McpServer(
-    { name: "spacetodo", version: "1.0.0" },
+    { name: "spacetodo", version },
     {
       instructions: canWrite
         ? INSTRUCTIONS
