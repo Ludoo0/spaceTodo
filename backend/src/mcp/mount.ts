@@ -56,8 +56,8 @@ export function mountMcp(app: Express, allowedOrigins: string[]): void {
     sendChunked,
   );
 
-  // Behind several proxies all clients can share one IP address, so these
-  // limits are higher than the SDK defaults to not lock out real users.
+  // Counted per IP address, which needs the right TRUST_PROXY. Higher than the
+  // SDK defaults, because assistants behind one router share an address.
   app.use(
     mcpAuthRouter({
       provider,

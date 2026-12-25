@@ -25,7 +25,7 @@ const PgSession = connectPgSimple(session);
 
 const pgPool = new pg.Pool({ connectionString: env.DATABASE_URL });
 
-app.set("trust proxy", 1);
+app.set("trust proxy", env.TRUST_PROXY);
 app.use(express.json());
 const allowedOrigins = (env.FRONTEND_URL || "")
   .split(",")
