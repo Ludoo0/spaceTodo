@@ -40,6 +40,7 @@ Because nothing gets lost, your head doesn't have to hold on to it.
 - 🗂️ **Spaces** for each area of your life, with their own colors
 - ✅ Tasks, 💭 *maybe* items and 📝 notes inside each space
 - 📅 Due dates with optional times, ⭐ important tasks
+- ↩️ Undo for deleted items
 - 🔗 Optional link per item, e.g. to an Obsidian note (`obsidian://…`) or a web page
 
 **Stay on top of it**

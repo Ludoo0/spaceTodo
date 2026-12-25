@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api";
+import type { TaskChanges } from "@/components/TaskEditor";
 import TodoList from "@/components/TodoList";
 import { formatLongDate, localDateString } from "@/lib/dates";
 import { ITEMS_CHANGED, useWindowEvents } from "@/lib/itemsEvents";
@@ -35,6 +36,7 @@ const listHandlers = {
     dueTime: string | null,
     recurrence: Recurrence | null,
   ) => api.items.update(t.id, { dueDate, dueTime, recurrence }),
+  onEdit: (t: Item, changes: TaskChanges) => api.items.update(t.id, changes),
   onRemove: (t: Item) => api.items.remove(t.id),
 };
 

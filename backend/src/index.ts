@@ -9,6 +9,7 @@ import pg from "pg";
 import { sequelize } from "@/config/db.ts";
 import { env } from "@/config/env";
 import { migrateLegacyTables } from "@/config/migrate.ts";
+import { ensureSessionTable } from "@/config/sessionTable.ts";
 import { mountMcp } from "@/mcp/mount";
 import { startPushScheduler } from "@/push/push.ts";
 import authRoutes from "@/routes/auth";
@@ -52,7 +53,6 @@ app.use(
     store: new PgSession({
       pool: pgPool,
       tableName: "session",
-      createTableIfMissing: true,
     }),
     name: "spacetodo.sid",
     secret: env.SESSION_SECRET,
@@ -123,6 +123,7 @@ const port = env.PORT;
     // Sync database
     await sequelize.sync({ alter: true });
     await migrateLegacyTables();
+    await ensureSessionTable();
     console.log("Datenbank synchronisiert");
 
     app.listen(port, () => {

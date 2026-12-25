@@ -1,4 +1,5 @@
 import { notifyItemsChanged, notifySpacesChanged } from "@/lib/itemsEvents";
+import { deleteLater, flushDeletes, isDeleted } from "@/lib/undoDelete";
 import type {
   ConnectionRequest,
   Item,
@@ -60,6 +61,15 @@ export function loginUrl(): string {
     : "/auth/login";
 }
 
+class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 async function request<T>(
   path: string,
   options?: RequestInit,
@@ -97,10 +107,32 @@ async function request<T>(
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || `Anfrage fehlgeschlagen (${res.status})`);
+    throw new ApiError(
+      res.status,
+      body.error || `Anfrage fehlgeschlagen (${res.status})`,
+    );
   }
   if (res.status === 204) return undefined as T;
   return res.json();
+}
+
+/** Load items without those the user has just deleted (see undoDelete.ts). */
+async function requestItems(path: string): Promise<Item[]> {
+  const items = await request<Item[]>(path);
+  return items.filter((item) => !isDeleted(item.id));
+}
+
+async function sendDelete(id: string, leaving: boolean) {
+  try {
+    // keepalive lets the request finish after the page was closed
+    await request<void>(`/api/items/${id}`, {
+      method: "DELETE",
+      keepalive: leaving,
+    });
+  } catch (err) {
+    // Already gone, e.g. deleted on another device or with its space
+    if (!(err instanceof ApiError && err.status === 404)) throw err;
+  }
 }
 
 /** Run a mutation and broadcast an event afterwards so other views refresh. */
@@ -115,7 +147,10 @@ export const api = {
     request<{ id: string; email: string | null; name: string | null }>(
       "/auth/me",
     ),
-  logout: () => request("/auth/logout", { method: "POST" }),
+  logout: async () => {
+    await flushDeletes();
+    return request("/auth/logout", { method: "POST" });
+  },
 
   spaces: {
     list: () => request<Space[]>("/api/spaces"),
@@ -160,12 +195,12 @@ export const api = {
       if (params?.kind) qs.set("kind", params.kind);
       if (params?.spaceId) qs.set("spaceId", params.spaceId);
       const query = qs.toString();
-      return request<Item[]>(`/api/items${query ? `?${query}` : ""}`);
+      return requestItems(`/api/items${query ? `?${query}` : ""}`);
     },
-    priority: () => request<Item[]>("/api/items/priority"),
+    priority: () => requestItems("/api/items/priority"),
     /** Open tasks due on/before `date` (local "YYYY-MM-DD") or starred. */
     today: (date: string) =>
-      request<Item[]>(`/api/items/today?date=${encodeURIComponent(date)}`),
+      requestItems(`/api/items/today?date=${encodeURIComponent(date)}`),
     create: (data: {
       title: string;
       body?: string | null;
@@ -195,11 +230,12 @@ export const api = {
         }),
         notifyItemsChanged,
       ),
-    remove: (id: string) =>
-      notifying(
-        request<void>(`/api/items/${id}`, { method: "DELETE" }),
-        notifyItemsChanged,
-      ),
+    /** Hides the item now and deletes it once it can no longer be undone. */
+    remove: async (id: string) => {
+      // While the page closes there is no time left to fetch the token
+      if (!csrfToken) await fetchCsrfToken();
+      deleteLater(id, sendDelete);
+    },
   },
 
   push: {

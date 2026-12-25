@@ -895,6 +895,40 @@ kbd {
   padding-top: 36px;
 }
 
+/* --- toast (undo deleting) --- */
+
+.toast-area {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-row);
+  background: var(--surface);
+  box-shadow: 0 4px 20px var(--drawer-shadow);
+  color: var(--ink);
+  font-size: 14px;
+  pointer-events: auto;
+}
+
+.toast .link-btn {
+  min-height: 44px;
+  padding: 0 8px;
+}
+
 /* --- add rows (todos, notes) --- */
 
 .todo-add-row {
@@ -1006,6 +1040,19 @@ kbd {
   font-size: 15px;
   overflow-wrap: break-word;
   hyphens: auto;
+}
+
+button.todo-title {
+  padding: 0;
+  border: none;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+button.todo-title:hover {
+  color: var(--accent-hover);
 }
 
 .item-link {
@@ -1172,6 +1219,7 @@ button.todo-due:hover {
 
 /* --- due editor --- */
 
+.task-editor,
 .due-editor {
   flex-basis: 100%;
   display: flex;
@@ -1182,6 +1230,10 @@ button.todo-due:hover {
   border-radius: var(--r-row);
   background: var(--surface-subtle);
   border: 1px solid var(--border-soft);
+}
+
+.task-editor .form-error {
+  margin: 0;
 }
 
 .due-fields {
@@ -2448,6 +2500,7 @@ select.settings-input,
     min-height: 44px;
   }
 
+  .task-editor,
   .due-editor {
     margin-left: 0;
   }

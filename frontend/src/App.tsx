@@ -5,6 +5,7 @@ import { MenuIcon } from "@/components/Icons";
 import Logo from "@/components/Logo";
 import QuickCapture from "@/components/QuickCapture";
 import Sidebar from "@/components/Sidebar";
+import UndoToast from "@/components/UndoToast";
 import Capture from "@/pages/Capture";
 import Connect from "@/pages/Connect";
 import Home from "@/pages/Home";
@@ -95,6 +96,8 @@ export default function App() {
           <Route path="/space/:id" element={<SpacePage />} />
         </Routes>
       </main>
+
+      <UndoToast />
     </div>
   );
 }

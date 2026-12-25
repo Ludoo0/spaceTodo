@@ -12,6 +12,7 @@ import {
 } from "@/lib/itemsEvents";
 import { isTypingTarget } from "@/lib/keyboard";
 import { readLastSpace, writeLastSpace } from "@/lib/lastSpace";
+import { ITEMS_RESTORED } from "@/lib/undoDelete";
 import type { Item, ItemKind, Space } from "@/types";
 
 type Step = "inbox" | "spaces" | "done";
@@ -22,15 +23,21 @@ const STEPS: { key: Step; label: string }[] = [
   { key: "done", label: "Fertig" },
 ];
 
-interface Stats {
-  sorted: number;
-  deleted: number;
+/** Calls `handler` with the ids of items whose deletion was undone. */
+function useRestoredItems(handler: (ids: string[]) => void) {
+  useEffect(() => {
+    const onRestored = (e: Event) =>
+      handler((e as CustomEvent<string[]>).detail);
+    window.addEventListener(ITEMS_RESTORED, onRestored);
+    return () => window.removeEventListener(ITEMS_RESTORED, onRestored);
+  }, [handler]);
 }
 
 export default function Review() {
   const [step, setStep] = useState<Step>("inbox");
   const [spaces, setSpaces] = useState<Space[] | null>(null);
-  const [stats, setStats] = useState<Stats>({ sorted: 0, deleted: 0 });
+  const [sorted, setSorted] = useState(0);
+  const [deletedIds, setDeletedIds] = useState<Set<string>>(() => new Set());
   // Tasks ticked off during this review (kept visible until the next space).
   const [doneIds, setDoneIds] = useState<Set<string>>(() => new Set());
 
@@ -46,6 +53,16 @@ export default function Review() {
     loadSpaces();
   }, [loadSpaces]);
   useWindowEvents([SPACES_CHANGED], loadSpaces);
+
+  useRestoredItems(
+    useCallback(
+      (ids) =>
+        setDeletedIds(
+          (prev) => new Set([...prev].filter((id) => !ids.includes(id))),
+        ),
+      [],
+    ),
+  );
 
   const stepIndex = STEPS.findIndex((s) => s.key === step);
 
@@ -77,8 +94,10 @@ export default function Review() {
       ) : step === "inbox" ? (
         <InboxStep
           spaces={spaces}
-          onSorted={() => setStats((s) => ({ ...s, sorted: s.sorted + 1 }))}
-          onDeleted={() => setStats((s) => ({ ...s, deleted: s.deleted + 1 }))}
+          onSorted={() => setSorted((n) => n + 1)}
+          onDeleted={(item) =>
+            setDeletedIds((prev) => new Set(prev).add(item.id))
+          }
           onNext={() => setStep("spaces")}
         />
       ) : step === "spaces" ? (
@@ -98,8 +117,8 @@ export default function Review() {
         />
       ) : (
         <DoneStep
-          sorted={stats.sorted}
-          deleted={stats.deleted}
+          sorted={sorted}
+          deleted={deletedIds.size}
           done={doneIds.size}
         />
       )}
@@ -125,7 +144,7 @@ function InboxStep({
 }: {
   spaces: Space[];
   onSorted: () => void;
-  onDeleted: () => void;
+  onDeleted: (item: Item) => void;
   onNext: () => void;
 }) {
   // Snapshot of the inbox at the start; we walk through it one by one.
@@ -146,6 +165,21 @@ function InboxStep({
       .then(setQueue)
       .catch(() => setQueue([]));
   }, []);
+
+  // A restored item is still unsorted, so it comes up again at the end.
+  useRestoredItems(
+    useCallback(
+      (ids) =>
+        setQueue((prev) => {
+          if (!prev) return prev;
+          const restored = ids.flatMap(
+            (id) => prev.find((item) => item.id === id) ?? [],
+          );
+          return [...prev, ...restored];
+        }),
+      [],
+    ),
+  );
 
   const spaceId =
     spaces.find((s) => s.id === pickedSpaceId)?.id ?? spaces[0]?.id ?? "";
@@ -177,7 +211,7 @@ function InboxStep({
       try {
         if (action === "delete") {
           await api.items.remove(current.id);
-          onDeleted();
+          onDeleted(current);
         } else {
           writeLastSpace(spaceId);
           await api.items.update(current.id, {
@@ -454,6 +488,7 @@ function SpacesStep({
               onSetDue={(t, dueDate, dueTime, recurrence) =>
                 api.items.update(t.id, { dueDate, dueTime, recurrence })
               }
+              onEdit={(t, changes) => api.items.update(t.id, changes)}
               onRemove={(t) => api.items.remove(t.id)}
             />
           </section>
@@ -463,6 +498,7 @@ function SpacesStep({
               items={someday}
               emptyLabel="Nichts auf der Vielleicht-Liste."
               onPromote={(t) => api.items.update(t.id, { kind: "task" })}
+              onEdit={(t, changes) => api.items.update(t.id, changes)}
               onRemove={(t) => api.items.remove(t.id)}
             />
           </section>

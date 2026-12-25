@@ -2,6 +2,7 @@ import { useState } from "react";
 import DueEditor, { RECURRENCE_LABELS } from "@/components/DueEditor";
 import { CalendarIcon, CheckIcon, CloseIcon } from "@/components/Icons";
 import ItemLink from "@/components/ItemLink";
+import TaskEditor, { type TaskChanges } from "@/components/TaskEditor";
 import { dueInfo, localDateString } from "@/lib/dates";
 import type { Item, Recurrence } from "@/types";
 
@@ -21,6 +22,8 @@ interface Props {
     dueTime: string | null,
     recurrence: Recurrence | null,
   ) => void;
+  /** Makes the title clickable to edit title, link and space. */
+  onEdit?: (item: Item, changes: TaskChanges) => Promise<unknown>;
   onRemove: (item: Item) => void;
   showSpaceTag?: boolean;
   emptyLabel?: string;
@@ -34,6 +37,7 @@ export default function TodoList({
   onTogglePriority,
   onPromote,
   onSetDue,
+  onEdit,
   onRemove,
   showSpaceTag,
   emptyLabel,
@@ -41,6 +45,7 @@ export default function TodoList({
 }: Props) {
   const [draft, setDraft] = useState("");
   const [dueEditId, setDueEditId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
   const today = localDateString();
 
   function submit(e: React.FormEvent) {
@@ -97,7 +102,22 @@ export default function TodoList({
                   {t.done && <CheckIcon size={14} />}
                 </button>
               )}
-              <span className="todo-title">{t.title}</span>
+              {onEdit ? (
+                <button
+                  type="button"
+                  className="todo-title"
+                  title="Klicken zum Bearbeiten"
+                  aria-expanded={editId === t.id}
+                  onClick={() => {
+                    setDueEditId(null);
+                    setEditId((cur) => (cur === t.id ? null : t.id));
+                  }}
+                >
+                  {t.title}
+                </button>
+              ) : (
+                <span className="todo-title">{t.title}</span>
+              )}
               <ItemLink link={t.link} />
               {showSpaceTag && t.space && (
                 <span
@@ -116,9 +136,10 @@ export default function TodoList({
                   title={due ? "Termin ändern" : "Termin setzen"}
                   aria-label={due ? undefined : "Termin setzen"}
                   aria-expanded={dueEditId === t.id}
-                  onClick={() =>
-                    setDueEditId((cur) => (cur === t.id ? null : t.id))
-                  }
+                  onClick={() => {
+                    setEditId(null);
+                    setDueEditId((cur) => (cur === t.id ? null : t.id));
+                  }}
                 >
                   {due ? due.label : <CalendarIcon />}
                   {repeatMark}
@@ -160,6 +181,13 @@ export default function TodoList({
               >
                 <CloseIcon />
               </button>
+              {onEdit && editId === t.id && (
+                <TaskEditor
+                  item={t}
+                  onSave={(changes) => onEdit(t, changes)}
+                  onClose={() => setEditId(null)}
+                />
+              )}
               {onSetDue && dueEditId === t.id && (
                 <DueEditor
                   dueDate={t.dueDate}
