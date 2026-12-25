@@ -50,20 +50,27 @@ export interface Settings {
   lastReviewAt: string | null;
 }
 
-export type ApiKeyScope = "read" | "write";
+export type McpScope = "read" | "write";
 
-export interface ApiKey {
+export const SCOPE_LABEL: Record<McpScope, string> = {
+  read: "Nur lesen",
+  write: "Lesen und ändern",
+};
+
+/** An AI assistant that is signed in to the MCP server */
+export interface McpConnection {
   id: string;
+  /** Name the assistant gave itself, e.g. "Claude Code" */
   name: string;
-  scope: ApiKeyScope;
-  /** First characters of the key, e.g. "st_AbC1234" */
-  prefix: string;
+  scope: McpScope;
   createdAt: string;
   lastUsedAt: string | null;
-  expiresAt: string | null;
 }
 
-/** Only returned once, right after creating a key */
-export interface CreatedApiKey extends ApiKey {
-  key: string;
+/** Shown on the consent page before an assistant is connected */
+export interface ConnectionRequest {
+  clientName: string;
+  /** The most the assistant asked for */
+  scope: McpScope;
+  redirectTarget: string;
 }
