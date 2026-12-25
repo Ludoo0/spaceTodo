@@ -3,6 +3,7 @@ import { Op, type WhereOptions } from "sequelize";
 import { Item, sequelize } from "@/config/db.ts";
 import { requireAuth } from "@/middleware/requireAuth";
 import {
+  containsText,
   createItem,
   deleteItem,
   loadOwnedItem,
@@ -13,6 +14,7 @@ import {
   createItemSchema,
   listItemsQuerySchema,
   returnValidationError,
+  searchQuerySchema,
   todayQuerySchema,
   updateItemSchema,
 } from "@/validation/schemas.ts";
@@ -21,6 +23,7 @@ const router = Router();
 router.use(requireAuth);
 
 const SPACE_ATTRIBUTES = ["id", "name", "color", "icon"];
+const SEARCH_LIMIT = 50;
 
 // List items, optionally filtered by kind and/or space
 router.get("/", async (req, res) => {
@@ -94,6 +97,30 @@ router.get("/today", async (req, res) => {
     ],
   });
   res.json(items);
+});
+
+// Full-text search across all spaces and the inbox: open items first, then the
+// most recently changed ones.
+router.get("/search", async (req, res) => {
+  const userId = req.session.userId;
+  if (!userId) return res.status(401).json({ error: "unauthenticated" });
+
+  const parsed = searchQuerySchema.safeParse(req.query);
+  if (!parsed.success) return returnValidationError(res, parsed.error);
+
+  const items = await Item.findAll({
+    where: { ownerId: userId, ...containsText(parsed.data.q) },
+    include: [{ association: "space", attributes: SPACE_ATTRIBUTES }],
+    order: [
+      ["done", "ASC"],
+      ["updatedAt", "DESC"],
+    ],
+    limit: SEARCH_LIMIT + 1,
+  });
+  res.json({
+    items: items.slice(0, SEARCH_LIMIT),
+    hasMore: items.length > SEARCH_LIMIT,
+  });
 });
 
 function sendServiceError(res: Response, err: unknown) {

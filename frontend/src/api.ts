@@ -217,6 +217,14 @@ export const api = {
         }),
         notifyItemsChanged,
       ),
+    /** Items in all spaces and the inbox with `text` in title or body. */
+    search: async (text: string) => {
+      const { items, hasMore } = await request<{
+        items: Item[];
+        hasMore: boolean;
+      }>(`/api/items/search?q=${encodeURIComponent(text)}`);
+      return { items: items.filter((item) => !isDeleted(item.id)), hasMore };
+    },
     update: (id: string, data: ItemPatch) =>
       notifying(
         request<Item>(`/api/items/${id}`, {

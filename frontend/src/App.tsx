@@ -11,11 +11,12 @@ import Connect from "@/pages/Connect";
 import Home from "@/pages/Home";
 import Inbox from "@/pages/Inbox";
 import Review from "@/pages/Review";
+import Search from "@/pages/Search";
 import Settings from "@/pages/Settings";
 import SpacePage from "@/pages/SpacePage";
 import type { User } from "@/types";
 
-const HIDE_QUICK_CAPTURE = new Set(["/capture", "/review"]);
+const HIDE_QUICK_CAPTURE = new Set(["/capture", "/review", "/search"]);
 
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -83,13 +84,14 @@ export default function App() {
       />
 
       <main className="content">
-        {/* Not on /capture (own big input) and /review ("n" means Notiz there). */}
+        {/* Not on /capture and /search (own big input) and /review ("n" means Notiz there). */}
         {!HIDE_QUICK_CAPTURE.has(location.pathname) && <QuickCapture />}
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/inbox" element={<Inbox />} />
           <Route path="/capture" element={<Capture />} />
           <Route path="/review" element={<Review />} />
+          <Route path="/search" element={<Search />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/space/:id" element={<SpacePage />} />
         </Routes>

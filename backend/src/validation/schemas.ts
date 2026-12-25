@@ -82,6 +82,10 @@ export const todayQuerySchema = z.object({
   date: dateSchema,
 });
 
+export const searchQuerySchema = z.object({
+  q: z.string().trim().min(1).max(200),
+});
+
 export const updateSettingsSchema = z
   .object({
     reviewDay: z.number().int().min(0).max(6).optional(),

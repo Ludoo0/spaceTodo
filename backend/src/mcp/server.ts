@@ -5,6 +5,7 @@ import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
 import { Item, type McpScope, Space, sequelize, User } from "@/config/db.ts";
 import {
+  containsText,
   createItem,
   deleteItem,
   loadOwnedItem,
@@ -298,11 +299,7 @@ export function createMcpServer(auth: {
           };
         }
         if (args.search) {
-          const pattern = `%${args.search.replace(/[\\%_]/g, "\\$&")}%`;
-          where[Op.or] = [
-            { title: { [Op.iLike]: pattern } },
-            { body: { [Op.iLike]: pattern } },
-          ];
+          Object.assign(where, containsText(args.search));
         }
 
         const limit = args.limit ?? 50;
