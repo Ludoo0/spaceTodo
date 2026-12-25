@@ -454,6 +454,7 @@ function SpacesStep({
               onSetDue={(t, dueDate, dueTime, recurrence) =>
                 api.items.update(t.id, { dueDate, dueTime, recurrence })
               }
+              onEdit={(t, changes) => api.items.update(t.id, changes)}
               onRemove={(t) => api.items.remove(t.id)}
             />
           </section>
@@ -463,6 +464,7 @@ function SpacesStep({
               items={someday}
               emptyLabel="Nichts auf der Vielleicht-Liste."
               onPromote={(t) => api.items.update(t.id, { kind: "task" })}
+              onEdit={(t, changes) => api.items.update(t.id, changes)}
               onRemove={(t) => api.items.remove(t.id)}
             />
           </section>

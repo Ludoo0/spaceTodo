@@ -118,6 +118,7 @@ export default function SpacePage() {
             onSetDue={(t, dueDate, dueTime, recurrence) =>
               api.items.update(t.id, { dueDate, dueTime, recurrence })
             }
+            onEdit={(t, changes) => api.items.update(t.id, changes)}
             onRemove={(t) => api.items.remove(t.id)}
             emptyLabel="Noch keine Aufgaben in diesem Space."
           />
@@ -131,6 +132,7 @@ export default function SpacePage() {
               api.items.create({ title, kind: "someday", spaceId: id })
             }
             onPromote={(t) => api.items.update(t.id, { kind: "task" })}
+            onEdit={(t, changes) => api.items.update(t.id, changes)}
             onRemove={(t) => api.items.remove(t.id)}
             emptyLabel="Nichts auf der Vielleicht-Liste. Ideen für später kannst du hier parken."
           />

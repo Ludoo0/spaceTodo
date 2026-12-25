@@ -1008,6 +1008,19 @@ kbd {
   hyphens: auto;
 }
 
+button.todo-title {
+  padding: 0;
+  border: none;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+button.todo-title:hover {
+  color: var(--accent-hover);
+}
+
 .item-link {
   display: inline-flex;
   flex-shrink: 0;
@@ -1172,6 +1185,7 @@ button.todo-due:hover {
 
 /* --- due editor --- */
 
+.task-editor,
 .due-editor {
   flex-basis: 100%;
   display: flex;
@@ -1182,6 +1196,10 @@ button.todo-due:hover {
   border-radius: var(--r-row);
   background: var(--surface-subtle);
   border: 1px solid var(--border-soft);
+}
+
+.task-editor .form-error {
+  margin: 0;
 }
 
 .due-fields {
@@ -2383,6 +2401,7 @@ select.settings-input,
     min-height: 44px;
   }
 
+  .task-editor,
   .due-editor {
     margin-left: 0;
   }
