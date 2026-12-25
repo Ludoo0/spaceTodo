@@ -895,6 +895,40 @@ kbd {
   padding-top: 36px;
 }
 
+/* --- toast (undo deleting) --- */
+
+.toast-area {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-row);
+  background: var(--surface);
+  box-shadow: 0 4px 20px var(--drawer-shadow);
+  color: var(--ink);
+  font-size: 14px;
+  pointer-events: auto;
+}
+
+.toast .link-btn {
+  min-height: 44px;
+  padding: 0 8px;
+}
+
 /* --- add rows (todos, notes) --- */
 
 .todo-add-row {
