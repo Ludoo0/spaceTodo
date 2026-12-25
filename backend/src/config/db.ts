@@ -1,9 +1,13 @@
+import pg from "pg";
 import { DataTypes, Model, Sequelize } from "sequelize";
 import { env } from "@/config/env";
 import { RECURRENCES, type Recurrence } from "@/services/recurrence.ts";
 
 export const sequelize = new Sequelize(env.DATABASE_URL, {
   dialect: "postgres",
+  // Passed explicitly so that it ends up in the bundle; otherwise Bun would
+  // download it from npm on every container start.
+  dialectModule: pg,
   logging: false,
 });
 
