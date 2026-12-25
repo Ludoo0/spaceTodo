@@ -147,6 +147,7 @@ SpaceTodo is configured through environment variables. See [`.env.example`](.env
 | `OIDC_REDIRECT_URI` | Yes | Callback URL, `${FRONTEND_URL}/auth/callback` |
 | `FRONTEND_URL` | Yes | Public URL of the app; also used for link previews |
 | `COOKIE_SECURE` | Production | `true` when served over HTTPS |
+| `TRUST_PROXY` | Production | Number of reverse proxies in front of the backend, including the bundled Nginx; defaults to `1`. See [Production](#-production) |
 | `OIDC_SCOPES` | No | Defaults to `openid profile email` |
 | `HTTP_PORT` | No | Port exposed by Docker, defaults to `8080` |
 | `VAPID_PUBLIC_KEY` | No | Enables push notifications together with the two below |
@@ -232,7 +233,15 @@ Run SpaceTodo behind an HTTPS reverse proxy (Caddy, Traefik, Nginx, …) and set
 FRONTEND_URL=https://spacetodo.example.com
 OIDC_REDIRECT_URI=https://spacetodo.example.com/auth/callback
 COOKIE_SECURE=true
+TRUST_PROXY=2
 ```
+
+`TRUST_PROXY` is the number of reverse proxies a request passes, counting the Nginx that comes with SpaceTodo: `2` with one proxy of your own, `3` with two in a row. SpaceTodo needs it to see the real address of each visitor:
+
+- **Too low:** everyone shares one address and thus one rate limit, so a single client can block logins and assistants for all others.
+- **Too high:** clients can fake their address with an `X-Forwarded-For` header and get around the rate limits.
+
+A CDN such as Cloudflare counts as one more proxy, unless your own proxy already restores the visitor's address.
 
 Register exactly that callback URL with your OIDC provider and use a strong, random `SESSION_SECRET`.
 
