@@ -1,6 +1,6 @@
 import type { Response } from "express";
 import { z } from "zod";
-import { RECURRENCES } from "@/services/recurrence.ts";
+import { RECURRENCE_PATTERN, type Recurrence } from "@/services/recurrence.ts";
 
 export const createSpaceSchema = z.object({
   name: z.string().min(1).trim(),
@@ -45,7 +45,14 @@ export const linkSchema = z
     }
   }, "Nur http(s)- oder obsidian://-Links");
 
-export const recurrenceSchema = z.enum(RECURRENCES);
+// The pattern guarantees the type; a plain string schema keeps the pattern
+// visible to MCP clients.
+export const recurrenceSchema = z
+  .string()
+  .regex(
+    RECURRENCE_PATTERN,
+    'Erlaubt: daily, weekdays, weekly, monthly oder z. B. "3-months"',
+  ) as unknown as z.ZodType<Recurrence>;
 
 export const itemKindSchema = z.enum(["inbox", "task", "someday", "note"]);
 

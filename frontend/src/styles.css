@@ -1283,7 +1283,21 @@ button.todo-due:hover {
 }
 
 .due-repeat {
-  align-self: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.due-interval {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.due-interval-count {
+  width: 5rem;
 }
 
 .todo-repeat {

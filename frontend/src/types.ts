@@ -14,7 +14,10 @@ export interface Space {
 
 export type ItemKind = "inbox" | "task" | "someday" | "note";
 
-export type Recurrence = "daily" | "weekdays" | "weekly" | "monthly";
+export type FixedRecurrence = "daily" | "weekdays" | "weekly" | "monthly";
+export type RecurrenceUnit = "days" | "weeks" | "months" | "years";
+/** A fixed rule or a custom interval such as "3-months" */
+export type Recurrence = FixedRecurrence | `${number}-${RecurrenceUnit}`;
 
 export interface Item {
   id: string;

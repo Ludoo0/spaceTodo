@@ -30,7 +30,7 @@ Data model:
 - starred (shown as ⭐ in the app) means "important / this week". The app's home page shows all open starred tasks and tasks due today or earlier.
 - link is an optional URL shown as a clickable link in the app, e.g. an Obsidian note (obsidian://open?vault=...&file=...) or a web page.
 - dueDate is "YYYY-MM-DD", dueTime "HH:MM" in the user's time zone (dueTime needs a dueDate). Tasks with a due time trigger a push reminder.
-- recurrence ("daily", "weekdays", "weekly", "monthly") makes a task with a dueDate repeat: ticking it off (done: true) creates the next task with the next due date and the same time. null stops it repeating.
+- recurrence ("daily", "weekdays", "weekly", "monthly", or a custom interval "<1-999>-<days|weeks|months|years>", e.g. "3-months" for every 3 months) makes a task with a dueDate repeat: ticking it off (done: true) creates the next task with the next due date and the same time. null stops it repeating.
 
 Start with "overview" to get today's date, the inbox and what is due. Spaces can be passed by id or by exact name.`;
 
@@ -381,7 +381,9 @@ export function createMcpServer(auth: {
         dueTime: timeSchema.optional().describe("HH:MM, needs dueDate"),
         recurrence: recurrenceSchema
           .optional()
-          .describe("Repeat a task: needs dueDate"),
+          .describe(
+            'Repeat a task, e.g. "weekly" or "3-months": needs dueDate',
+          ),
       },
       annotations: {
         readOnlyHint: false,
@@ -441,7 +443,9 @@ export function createMcpServer(auth: {
         recurrence: recurrenceSchema
           .nullable()
           .optional()
-          .describe("Repeat rule; null stops repeating"),
+          .describe(
+            'Repeat rule, e.g. "weekly" or "3-months"; null stops repeating',
+          ),
       },
       annotations: {
         readOnlyHint: false,
