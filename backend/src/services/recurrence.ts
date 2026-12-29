@@ -1,8 +1,17 @@
 // Recurring tasks: when a task with a rule is ticked off, the next one is
 // created with the next due date. Dates are plain "YYYY-MM-DD" strings.
 
-export const RECURRENCES = ["daily", "weekdays", "weekly", "monthly"] as const;
-export type Recurrence = (typeof RECURRENCES)[number];
+/** Fixed rules, or a custom interval such as "3-months" (every 3 months). */
+export type Recurrence =
+  | "daily"
+  | "weekdays"
+  | "weekly"
+  | "monthly"
+  | `${number}-${"days" | "weeks" | "months" | "years"}`;
+
+/** Matches every valid rule; custom intervals go from 1 to 999. */
+export const RECURRENCE_PATTERN =
+  /^(daily|weekdays|weekly|monthly|[1-9]\d{0,2}-(days|weeks|months|years))$/;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -53,6 +62,20 @@ function step(rule: Recurrence, date: string, dayOfMonth: number): string {
       }
       return next;
     }
+  }
+  const [count = "1", unit] = rule.split("-");
+  const n = Number(count);
+  switch (unit) {
+    case "days":
+      return addDays(date, n);
+    case "weeks":
+      return addDays(date, n * 7);
+    case "months":
+      return addMonths(date, n, dayOfMonth);
+    case "years":
+      return addMonths(date, n * 12, dayOfMonth);
+    default:
+      throw new Error(`Unknown recurrence: ${rule}`);
   }
 }
 

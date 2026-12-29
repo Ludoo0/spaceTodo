@@ -326,7 +326,7 @@ flowchart LR
 - [x] Due dates, times and push reminders
 - [x] Installable web app and dark mode
 - [x] MCP server with OAuth sign-in
-- [x] Recurring tasks (daily, weekdays, weekly, monthly)
+- [x] Recurring tasks (daily, weekdays, weekly, monthly or a custom interval such as every 3 months)
 - [x] Search across spaces
 - [ ] Voice capture
 - [ ] "Share to SpaceTodo" from other apps

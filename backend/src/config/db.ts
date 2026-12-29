@@ -1,7 +1,7 @@
 import pg from "pg";
 import { DataTypes, Model, Sequelize } from "sequelize";
 import { env } from "@/config/env";
-import { RECURRENCES, type Recurrence } from "@/services/recurrence.ts";
+import { RECURRENCE_PATTERN, type Recurrence } from "@/services/recurrence.ts";
 
 export const sequelize = new Sequelize(env.DATABASE_URL, {
   dialect: "postgres",
@@ -261,11 +261,12 @@ Item.init(
       type: DataTypes.STRING(5),
       allowNull: true,
     },
-    // "daily" | "weekdays" | "weekly" | "monthly"; only set together with dueDate
+    // "daily", "weekdays", "weekly", "monthly" or a custom interval such as
+    // "3-months"; only set together with dueDate
     recurrence: {
       type: DataTypes.STRING(16),
       allowNull: true,
-      validate: { isIn: [RECURRENCES as unknown as string[]] },
+      validate: { is: RECURRENCE_PATTERN },
     },
     // When the push reminder for dueDate + dueTime was sent
     remindedAt: {

@@ -1,9 +1,10 @@
 import { useState } from "react";
-import DueEditor, { RECURRENCE_LABELS } from "@/components/DueEditor";
+import DueEditor from "@/components/DueEditor";
 import { CalendarIcon, CheckIcon, CloseIcon } from "@/components/Icons";
 import ItemLink from "@/components/ItemLink";
 import TaskEditor, { type TaskChanges } from "@/components/TaskEditor";
 import { dueInfo, localDateString } from "@/lib/dates";
+import { recurrenceLabel } from "@/lib/recurrence";
 import type { Item, Recurrence } from "@/types";
 
 interface Props {
@@ -83,7 +84,7 @@ export default function TodoList({
           const repeatMark = t.recurrence && (
             <span
               className="todo-repeat"
-              title={`Wiederholt sich: ${RECURRENCE_LABELS[t.recurrence]}`}
+              title={`Wiederholt sich: ${recurrenceLabel(t.recurrence)}`}
             >
               {" "}
               ↻
