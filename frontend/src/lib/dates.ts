@@ -1,5 +1,14 @@
 import { getLocale, getT } from "@/i18n";
 
+/** Time zone of the browser, e.g. "Europe/Berlin"; empty if unknown. */
+export function browserTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  } catch {
+    return "";
+  }
+}
+
 function pad(n: number) {
   return String(n).padStart(2, "0");
 }

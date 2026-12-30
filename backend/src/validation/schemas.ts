@@ -94,21 +94,20 @@ export const searchQuerySchema = z.object({
   q: z.string().trim().min(1).max(200),
 });
 
+export const timezoneSchema = z.string().refine((tz) => {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}, "Unknown time zone");
+
 export const updateSettingsSchema = z
   .object({
     reviewDay: z.number().int().min(0).max(6).optional(),
     reviewTime: timeSchema.optional(),
-    timezone: z
-      .string()
-      .refine((tz) => {
-        try {
-          new Intl.DateTimeFormat("en", { timeZone: tz });
-          return true;
-        } catch {
-          return false;
-        }
-      }, "Unknown time zone")
-      .optional(),
+    timezone: timezoneSchema.optional(),
     language: z.enum(LANGUAGES).optional(),
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {

@@ -6,6 +6,7 @@ import LanguageSettings from "@/components/LanguageSettings";
 import PushSettings from "@/components/PushSettings";
 import ThemeSettings from "@/components/ThemeSettings";
 import { getLocale, getT, useT } from "@/i18n";
+import { browserTimeZone } from "@/lib/dates";
 import type { Settings as SettingsData } from "@/types";
 
 // Displayed Monday first; values follow JS getDay() (0 = Sunday).
@@ -16,14 +17,6 @@ function weekdayName(day: number): string {
   return new Date(2024, 0, 7 + day).toLocaleDateString(getLocale(), {
     weekday: "long",
   });
-}
-
-function browserTimeZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-  } catch {
-    return "";
-  }
 }
 
 function supportedTimeZones(): string[] {

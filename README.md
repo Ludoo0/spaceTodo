@@ -48,7 +48,7 @@ Because nothing gets lost, your head doesn't have to hold on to it.
 - 🔄 Guided weekly review with keyboard shortcuts
 - 🔔 Web Push reminders for due tasks and your weekly review
 - 🔍 Search across all spaces and the inbox (press `/`)
-- ⚙️ Configurable review day, time and time zone
+- ⚙️ Configurable review day, time and time zone (taken from your browser on first login)
 
 **Works with your AI assistant**
 - 🤖 Built-in **MCP server**: let Claude and other assistants read your tasks, plan your week, tick things off and sort your inbox

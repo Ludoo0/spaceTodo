@@ -1,4 +1,5 @@
 import { getLanguage, getT } from "@/i18n";
+import { browserTimeZone } from "@/lib/dates";
 import { notifyItemsChanged, notifySpacesChanged } from "@/lib/itemsEvents";
 import { deleteLater, flushDeletes, isDeleted } from "@/lib/undoDelete";
 import type {
@@ -55,12 +56,15 @@ async function fetchCsrfToken(): Promise<string> {
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-/** The consent page for AI assistants must open again after the login. */
+/**
+ * New accounts start with the time zone of the browser. The consent page for
+ * AI assistants must open again after the login.
+ */
 export function loginUrl(): string {
   const { pathname, search } = window.location;
-  return pathname === "/connect"
-    ? `/auth/login?returnTo=${encodeURIComponent(pathname + search)}`
-    : "/auth/login";
+  const params = new URLSearchParams({ timezone: browserTimeZone() });
+  if (pathname === "/connect") params.set("returnTo", pathname + search);
+  return `/auth/login?${params}`;
 }
 
 class ApiError extends Error {

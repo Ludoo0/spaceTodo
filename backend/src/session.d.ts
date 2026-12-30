@@ -9,6 +9,8 @@ declare module "express-session" {
       nonce: string;
       /** Path to open after the login, only ever the consent page */
       returnTo?: string;
+      /** Time zone of the browser, for new accounts */
+      timezone?: string;
     };
   }
 }

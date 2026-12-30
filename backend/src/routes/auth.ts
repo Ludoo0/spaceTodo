@@ -4,6 +4,7 @@ import { generators, getOidcClient } from "@/auth";
 import { User } from "@/config/db";
 import { env } from "@/config/env";
 import { requestLanguage, requestMessages } from "@/i18n.ts";
+import { timezoneSchema } from "@/validation/schemas.ts";
 
 const router = Router();
 
@@ -29,6 +30,7 @@ router.get("/login", async (req, res, next) => {
       state,
       nonce,
       returnTo: safeReturnTo(req.query.returnTo),
+      timezone: timezoneSchema.safeParse(req.query.timezone).data,
     };
 
     const url = client.authorizationUrl({
@@ -72,6 +74,7 @@ router.get("/callback", async (req, res, next) => {
           | string
           | undefined,
         language: requestLanguage(req),
+        ...(pending.timezone ? { timezone: pending.timezone } : {}),
       },
     });
 
