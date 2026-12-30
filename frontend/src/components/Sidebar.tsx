@@ -8,6 +8,7 @@ import {
   TrashIcon,
 } from "@/components/Icons";
 import Logo from "@/components/Logo";
+import { useT } from "@/i18n";
 import {
   ITEMS_CHANGED,
   SPACES_CHANGED,
@@ -32,6 +33,7 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
+  const t = useT();
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
@@ -120,9 +122,7 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
   }
 
   async function removeSpace(space: Space) {
-    const ok = window.confirm(
-      `"${space.name}" wirklich löschen? Alle Aufgaben, Vielleicht-Einträge und Notizen darin gehen unwiderruflich verloren.`,
-    );
+    const ok = window.confirm(t.spaces.confirmDelete(space.name));
     if (!ok) return;
     await api.spaces.remove(space.id);
     if (location.pathname === `/space/${space.id}`) {
@@ -144,7 +144,7 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
           `nav-item nav-home${isActive ? " active" : ""}`
         }
       >
-        Heute
+        {t.nav.today}
       </NavLink>
 
       <NavLink
@@ -154,9 +154,9 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
           `nav-item nav-inbox${isActive ? " active" : ""}`
         }
       >
-        Eingang
+        {t.nav.inbox}
         {inboxCount > 0 && (
-          <span className="nav-badge" title={`${inboxCount} unsortiert`}>
+          <span className="nav-badge" title={t.nav.unsorted(inboxCount)}>
             {inboxCount}
           </span>
         )}
@@ -165,12 +165,12 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
       <NavLink
         to="/search"
         onClick={onNavigate}
-        title="Taste / öffnet die Suche"
+        title={t.nav.searchHint}
         className={({ isActive }) =>
           `nav-item nav-search${isActive ? " active" : ""}`
         }
       >
-        Suche
+        {t.nav.search}
       </NavLink>
 
       <NavLink
@@ -180,7 +180,7 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
           `nav-item nav-capture${isActive ? " active" : ""}`
         }
       >
-        Erfassen
+        {t.nav.capture}
       </NavLink>
 
       <NavLink
@@ -190,10 +190,10 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
           `nav-item nav-review${isActive ? " active" : ""}`
         }
       >
-        Rückschau
+        {t.nav.review}
       </NavLink>
 
-      <div className="sidebar-label">Bereiche</div>
+      <div className="sidebar-label">{t.spaces.heading}</div>
       <nav className="space-list">
         {spaces.map((s, i) => (
           <div
@@ -206,7 +206,7 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
                 type="button"
                 className="order-btn"
                 disabled={i === 0}
-                aria-label="nach oben"
+                aria-label={t.spaces.moveUp}
                 onClick={() => move(i, -1)}
               >
                 <ChevronUpIcon size={14} />
@@ -215,7 +215,7 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
                 type="button"
                 className="order-btn"
                 disabled={i === spaces.length - 1}
-                aria-label="nach unten"
+                aria-label={t.spaces.moveDown}
                 onClick={() => move(i, 1)}
               >
                 <ChevronDownIcon size={14} />
@@ -247,7 +247,7 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
                           : ""
                       }`}
                       style={{ background: c }}
-                      aria-label={`Farbe ${c}`}
+                      aria-label={t.spaces.color(c)}
                       // Keep focus in the name input so onBlur doesn't close the editor.
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => api.spaces.update(s.id, { color: c })}
@@ -272,8 +272,8 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
               <button
                 type="button"
                 className="icon-btn"
-                title="Umbenennen"
-                aria-label={`${s.name} umbenennen`}
+                title={t.spaces.rename}
+                aria-label={t.spaces.renameNamed(s.name)}
                 onClick={() => startEdit(s)}
               >
                 <PencilIcon size={14} />
@@ -281,8 +281,8 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
               <button
                 type="button"
                 className="icon-btn icon-btn-danger"
-                title="Löschen"
-                aria-label={`${s.name} löschen`}
+                title={t.common.delete}
+                aria-label={t.spaces.deleteNamed(s.name)}
                 onClick={() => removeSpace(s)}
               >
                 <TrashIcon size={14} />
@@ -295,7 +295,7 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
       {adding ? (
         <form className="add-space-form" onSubmit={createSpace}>
           <input
-            placeholder="z. B. Job, Garten, Musik …"
+            placeholder={t.spaces.placeholder}
             value={name}
             onChange={(e) => setName(e.target.value)}
             onBlur={() => !name && setAdding(false)}
@@ -307,7 +307,7 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
           className="add-space-btn"
           onClick={() => setAdding(true)}
         >
-          + Neuer Space
+          {t.spaces.add}
         </button>
       )}
 
@@ -319,15 +319,17 @@ export default function Sidebar({ user, open, onNavigate }: SidebarProps) {
             `nav-item nav-settings${isActive ? " active" : ""}`
           }
         >
-          Einstellungen
+          {t.nav.settings}
         </NavLink>
-        <div className="user-name">{user.name || user.email || "Konto"}</div>
+        <div className="user-name">
+          {user.name || user.email || t.nav.account}
+        </div>
         <button
           type="button"
           className="logout-btn"
           onClick={() => api.logout().then(() => (window.location.href = "/"))}
         >
-          Abmelden
+          {t.nav.signOut}
         </button>
       </div>
     </aside>

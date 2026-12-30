@@ -1,7 +1,8 @@
 {
   "name": "SpaceTodo",
   "short_name": "SpaceTodo",
-  "description": "Erfassen, sortieren, erledigen – sortiert nach Lebensbereich.",
+  "lang": "en",
+  "description": "Capture, sort, get it done. Organized by area of your life.",
   "start_url": "/capture",
   "scope": "/",
   "display": "standalone",
@@ -30,15 +31,15 @@
   ],
   "shortcuts": [
     {
-      "name": "Erfassen",
+      "name": "Capture",
       "url": "/capture"
     },
     {
-      "name": "Heute",
+      "name": "Today",
       "url": "/"
     },
     {
-      "name": "Eingang",
+      "name": "Inbox",
       "url": "/inbox"
     }
   ]

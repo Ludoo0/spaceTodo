@@ -2,27 +2,21 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api";
 import ConnectionSettings from "@/components/ConnectionSettings";
+import LanguageSettings from "@/components/LanguageSettings";
 import PushSettings from "@/components/PushSettings";
 import ThemeSettings from "@/components/ThemeSettings";
+import { getLocale, getT, useT } from "@/i18n";
+import { browserTimeZone } from "@/lib/dates";
 import type { Settings as SettingsData } from "@/types";
 
-// Displayed Monday first; values follow JS getDay() (0 = Sonntag).
-const WEEKDAYS = [
-  { value: 1, label: "Montag" },
-  { value: 2, label: "Dienstag" },
-  { value: 3, label: "Mittwoch" },
-  { value: 4, label: "Donnerstag" },
-  { value: 5, label: "Freitag" },
-  { value: 6, label: "Samstag" },
-  { value: 0, label: "Sonntag" },
-];
+// Displayed Monday first; values follow JS getDay() (0 = Sunday).
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 
-function browserTimeZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-  } catch {
-    return "";
-  }
+function weekdayName(day: number): string {
+  // 7 January 2024 was a Sunday
+  return new Date(2024, 0, 7 + day).toLocaleDateString(getLocale(), {
+    weekday: "long",
+  });
 }
 
 function supportedTimeZones(): string[] {
@@ -36,19 +30,15 @@ function supportedTimeZones(): string[] {
   }
 }
 
-function formatLastReview(value: string | null): string {
-  if (!value) return "noch nie";
-  return new Date(value).toLocaleString("de-DE", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
+function formatLastReview(value: string): string {
+  return new Date(value).toLocaleString(getLocale(), {
+    dateStyle: "full",
+    timeStyle: "short",
   });
 }
 
 export default function Settings() {
+  const t = useT();
   const [settings, setSettings] = useState<SettingsData | null>(null);
   const [reviewDay, setReviewDay] = useState(0);
   const [reviewTime, setReviewTime] = useState("18:00");
@@ -71,7 +61,7 @@ export default function Settings() {
       .get()
       .then(apply)
       .catch((err) =>
-        setError(err instanceof Error ? err.message : "Laden fehlgeschlagen"),
+        setError(err instanceof Error ? err.message : getT().common.loadFailed),
       );
   }, [apply]);
 
@@ -102,15 +92,15 @@ export default function Settings() {
       setStatus("saved");
     } catch {
       setStatus("idle");
-      setError("Speichern fehlgeschlagen – ist die Zeitzone gültig?");
+      setError(t.settings.saveFailed);
     }
   }
 
   return (
     <div className="page settings-page">
       <header className="page-header">
-        <p className="eyebrow-plain">Einstellungen</p>
-        <h1>Einstellungen</h1>
+        <p className="eyebrow-plain">{t.settings.title}</p>
+        <h1>{t.settings.title}</h1>
       </header>
 
       {error && <p className="form-error">{error}</p>}
@@ -118,38 +108,41 @@ export default function Settings() {
       {settings === null ? (
         !error && (
           <div className="notepad">
-            <p className="empty-hint">wird geladen …</p>
+            <p className="empty-hint">{t.common.loading}</p>
           </div>
         )
       ) : (
         <form className="settings-section" onSubmit={save}>
-          <h2 className="section-title">Wöchentliche Rückschau</h2>
+          <h2 className="section-title">{t.settings.reviewTitle}</h2>
           <p className="settings-hint">
-            Wann möchtest du deine Woche durchgehen? Letzte Rückschau:{" "}
-            <strong>{formatLastReview(settings.lastReviewAt)}</strong>.{" "}
+            {t.settings.reviewHint(
+              settings.lastReviewAt
+                ? formatLastReview(settings.lastReviewAt)
+                : t.settings.never,
+            )}{" "}
             <Link to="/review" className="settings-link">
-              Jetzt starten →
+              {t.settings.startNow}
             </Link>
           </p>
 
           <div className="settings-grid">
             <label className="settings-field">
-              <span>Tag</span>
+              <span>{t.settings.day}</span>
               <select
                 className="settings-input"
                 value={reviewDay}
                 onChange={(e) => setReviewDay(Number(e.target.value))}
               >
                 {WEEKDAYS.map((d) => (
-                  <option key={d.value} value={d.value}>
-                    {d.label}
+                  <option key={d} value={d}>
+                    {weekdayName(d)}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="settings-field">
-              <span>Uhrzeit</span>
+              <span>{t.settings.time}</span>
               <input
                 className="settings-input"
                 type="time"
@@ -160,12 +153,12 @@ export default function Settings() {
             </label>
 
             <label className="settings-field settings-field-wide">
-              <span>Zeitzone</span>
+              <span>{t.settings.timezone}</span>
               <input
                 className="settings-input"
                 value={timezone}
                 list={timeZones.length > 0 ? "timezone-list" : undefined}
-                placeholder="z. B. Europe/Berlin"
+                placeholder={t.settings.timezonePlaceholder}
                 required
                 autoComplete="off"
                 spellCheck={false}
@@ -183,13 +176,13 @@ export default function Settings() {
 
           {browserTz && browserTz !== timezone.trim() && (
             <p className="settings-hint">
-              Dein Browser meldet <strong>{browserTz}</strong>.{" "}
+              {t.settings.browserTimezone(browserTz)}{" "}
               <button
                 type="button"
                 className="link-btn"
                 onClick={() => setTimezone(browserTz)}
               >
-                übernehmen
+                {t.settings.useTimezone}
               </button>
             </p>
           )}
@@ -199,18 +192,20 @@ export default function Settings() {
               className={`quick-capture-status${status === "saved" ? " visible" : ""}`}
               aria-live="polite"
             >
-              Gespeichert ✓
+              {t.settings.saved}
             </span>
             <button
               type="submit"
               className="btn btn-primary"
               disabled={!dirty || status === "saving"}
             >
-              {status === "saving" ? "Speichert …" : "Speichern"}
+              {status === "saving" ? t.settings.saving : t.common.save}
             </button>
           </div>
         </form>
       )}
+
+      <LanguageSettings />
 
       <ThemeSettings />
 

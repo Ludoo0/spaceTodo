@@ -1,3 +1,5 @@
+import { getLanguage, getT } from "@/i18n";
+import { browserTimeZone } from "@/lib/dates";
 import { notifyItemsChanged, notifySpacesChanged } from "@/lib/itemsEvents";
 import { deleteLater, flushDeletes, isDeleted } from "@/lib/undoDelete";
 import type {
@@ -9,6 +11,7 @@ import type {
   Recurrence,
   Settings,
   Space,
+  User,
 } from "@/types";
 
 export type ItemPatch = Partial<{
@@ -26,7 +29,7 @@ export type ItemPatch = Partial<{
 }>;
 
 export type SettingsPatch = Partial<
-  Pick<Settings, "reviewDay" | "reviewTime" | "timezone">
+  Pick<Settings, "reviewDay" | "reviewTime" | "timezone" | "language">
 >;
 
 let csrfToken: string | null = null;
@@ -34,7 +37,7 @@ let csrfToken: string | null = null;
 async function fetchCsrfToken(): Promise<string> {
   const res = await fetch("/auth/csrf-token", { credentials: "include" });
   if (!res.ok) {
-    throw new Error(`CSRF-Token konnte nicht geladen werden (${res.status})`);
+    throw new Error(getT().common.csrfFailed(res.status));
   }
 
   const body: unknown = await res.json();
@@ -44,7 +47,7 @@ async function fetchCsrfToken(): Promise<string> {
     !("csrfToken" in body) ||
     typeof body.csrfToken !== "string"
   ) {
-    throw new Error("Ungültige CSRF-Token-Antwort");
+    throw new Error(getT().common.csrfInvalid);
   }
 
   csrfToken = body.csrfToken;
@@ -53,12 +56,15 @@ async function fetchCsrfToken(): Promise<string> {
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-/** The consent page for AI assistants must open again after the login. */
+/**
+ * New accounts start with the time zone of the browser. The consent page for
+ * AI assistants must open again after the login.
+ */
 export function loginUrl(): string {
   const { pathname, search } = window.location;
-  return pathname === "/connect"
-    ? `/auth/login?returnTo=${encodeURIComponent(pathname + search)}`
-    : "/auth/login";
+  const params = new URLSearchParams({ timezone: browserTimeZone() });
+  if (pathname === "/connect") params.set("returnTo", pathname + search);
+  return `/auth/login?${params}`;
 }
 
 class ApiError extends Error {
@@ -88,6 +94,8 @@ async function request<T>(
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      // Error messages of the server are shown in the language of the app
+      "Accept-Language": getLanguage(),
       ...(needsCsrf && csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
     },
     ...options,
@@ -109,7 +117,7 @@ async function request<T>(
     const body = await res.json().catch(() => ({}));
     throw new ApiError(
       res.status,
-      body.error || `Anfrage fehlgeschlagen (${res.status})`,
+      body.error || getT().common.requestFailed(res.status),
     );
   }
   if (res.status === 204) return undefined as T;
@@ -143,10 +151,7 @@ async function notifying<T>(promise: Promise<T>, notify: () => void) {
 }
 
 export const api = {
-  me: () =>
-    request<{ id: string; email: string | null; name: string | null }>(
-      "/auth/me",
-    ),
+  me: () => request<User>("/auth/me"),
   logout: async () => {
     await flushDeletes();
     return request("/auth/logout", { method: "POST" });

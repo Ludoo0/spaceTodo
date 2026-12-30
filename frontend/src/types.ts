@@ -1,7 +1,10 @@
+import type { Language } from "@/i18n";
+
 export interface User {
   id: string;
   email: string | null;
   name: string | null;
+  language: Language;
 }
 
 export interface Space {
@@ -44,21 +47,17 @@ export interface Item {
 }
 
 export interface Settings {
-  /** 0 = Sonntag … 6 = Samstag */
+  /** 0 = Sunday … 6 = Saturday */
   reviewDay: number;
   /** "HH:MM" */
   reviewTime: string;
   /** IANA time zone, e.g. "Europe/Berlin" */
   timezone: string;
+  language: Language;
   lastReviewAt: string | null;
 }
 
 export type McpScope = "read" | "write";
-
-export const SCOPE_LABEL: Record<McpScope, string> = {
-  read: "Nur lesen",
-  write: "Lesen und ändern",
-};
 
 /** An AI assistant that is signed in to the MCP server */
 export interface McpConnection {

@@ -1,4 +1,4 @@
-/** Remembers the space last used for sorting (shared by Eingang and Rückschau). */
+/** Remembers the space last used for sorting (shared by inbox and weekly review). */
 const LAST_SPACE_KEY = "spacetodo.lastSpaceId";
 
 export function readLastSpace(): string | null {

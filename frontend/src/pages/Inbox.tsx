@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "@/api";
 import { DueFields } from "@/components/DueEditor";
 import { CalendarIcon } from "@/components/Icons";
+import { useT } from "@/i18n";
 import { dueInfo } from "@/lib/dates";
 import {
   ITEMS_CHANGED,
@@ -12,19 +13,16 @@ import {
 import { readLastSpace, writeLastSpace } from "@/lib/lastSpace";
 import type { Item, ItemKind, Space } from "@/types";
 
-const SORT_ACTIONS: { kind: Exclude<ItemKind, "inbox">; label: string }[] = [
-  { kind: "task", label: "Aufgabe" },
-  { kind: "someday", label: "Vielleicht" },
-  { kind: "note", label: "Notiz" },
-];
+const SORT_KINDS = ["task", "someday", "note"] as const;
 
 export default function Inbox() {
+  const t = useT();
   const [items, setItems] = useState<Item[] | null>(null);
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [lastSpaceId, setLastSpaceId] = useState<string | null>(readLastSpace);
   // Per-item space choice, if the user changed the select for that row.
   const [choice, setChoice] = useState<Record<string, string>>({});
-  // Optional due date per row (only used when sorting as "Aufgabe").
+  // Optional due date per row (only used when sorting as a task).
   const [due, setDue] = useState<
     Record<string, { date: string; time: string }>
   >({});
@@ -88,7 +86,7 @@ export default function Inbox() {
       pending.current.delete(item.id);
     } catch (err) {
       pending.current.delete(item.id);
-      setError(err instanceof Error ? err.message : "Aktion fehlgeschlagen");
+      setError(err instanceof Error ? err.message : t.common.actionFailed);
       loadItems(); // bring the item back
     }
   }
@@ -128,7 +126,7 @@ export default function Inbox() {
     try {
       await api.items.update(item.id, { title });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Speichern fehlgeschlagen");
+      setError(err instanceof Error ? err.message : t.common.saveFailed);
       loadItems();
     }
   }
@@ -138,39 +136,30 @@ export default function Inbox() {
   return (
     <div className="page">
       <header className="page-header">
-        <p className="eyebrow-plain">Eingang</p>
+        <p className="eyebrow-plain">{t.inbox.heading}</p>
         <h1>
           {items === null
-            ? "Eingang"
+            ? t.inbox.heading
             : count === 0
-              ? "Alles sortiert"
-              : `${count} ${count === 1 ? "Eintrag" : "Einträge"} zum Sortieren`}
+              ? t.inbox.allSorted
+              : t.inbox.toSort(count)}
         </h1>
-        <p className="page-sub">
-          Alles, was du schnell erfasst hast, landet hier. Gib jedem Eintrag
-          einen Platz &mdash; oder lösch ihn.
-        </p>
+        <p className="page-sub">{t.inbox.intro}</p>
       </header>
 
       {error && <p className="form-error">{error}</p>}
 
       {items !== null && count > 0 && spaces.length === 0 && (
-        <p className="inbox-hint">
-          Du hast noch keinen Space. Leg links in der Seitenleiste einen an
-          (z.&nbsp;B. „Job“ oder „Haushalt“), dann kannst du hier einsortieren.
-        </p>
+        <p className="inbox-hint">{t.inbox.noSpaces}</p>
       )}
 
       <div className="notepad">
         {items === null ? (
-          <p className="empty-hint">wird geladen …</p>
+          <p className="empty-hint">{t.common.loading}</p>
         ) : count === 0 ? (
           <div className="inbox-empty">
-            <p className="inbox-empty-title">Eingang leer – alles sortiert.</p>
-            <p className="empty-hint">
-              Neue Gedanken kannst du jederzeit oben eintippen (Taste{" "}
-              <kbd>n</kbd>).
-            </p>
+            <p className="inbox-empty-title">{t.inbox.emptyTitle}</p>
+            <p className="empty-hint">{t.inbox.emptyHint}</p>
           </div>
         ) : (
           <ul className="inbox-list">
@@ -206,13 +195,13 @@ export default function Inbox() {
                           if (e.key === "Enter") e.currentTarget.blur();
                           if (e.key === "Escape") setEditingId(null);
                         }}
-                        aria-label="Titel bearbeiten"
+                        aria-label={t.inbox.editTitle}
                       />
                     ) : (
                       <button
                         type="button"
                         className="inbox-title"
-                        title="Klicken zum Bearbeiten"
+                        title={t.common.clickToEdit}
                         onClick={() => startEdit(item)}
                       >
                         {item.title}
@@ -226,7 +215,7 @@ export default function Inbox() {
                         className="inbox-space-select"
                         value={spaceId}
                         onChange={(e) => pickSpace(item, e.target.value)}
-                        aria-label="Space wählen"
+                        aria-label={t.inbox.chooseSpace}
                       >
                         {spaces.map((s) => (
                           <option key={s.id} value={s.id}>
@@ -236,16 +225,16 @@ export default function Inbox() {
                       </select>
                     )}
                     <div className="inbox-buttons">
-                      {SORT_ACTIONS.map((a) => (
+                      {SORT_KINDS.map((kind) => (
                         <button
-                          key={a.kind}
+                          key={kind}
                           type="button"
-                          className={`sort-btn sort-btn-${a.kind}`}
+                          className={`sort-btn sort-btn-${kind}`}
                           disabled={!spaceId}
-                          onClick={() => sort(item, a.kind)}
+                          onClick={() => sort(item, kind)}
                         >
-                          {a.label}
-                          {a.kind === "task" && rowDueLabel && (
+                          {t.kinds[kind]}
+                          {kind === "task" && rowDueLabel && (
                             <span className="sort-btn-due">
                               {" "}
                               · {rowDueLabel}
@@ -258,8 +247,8 @@ export default function Inbox() {
                         className={`sort-btn sort-btn-date${
                           dueOpenId === item.id || rowDueLabel ? " active" : ""
                         }`}
-                        title="Datum für die Aufgabe (optional)"
-                        aria-label="Datum für die Aufgabe (optional)"
+                        title={t.inbox.dateLabel}
+                        aria-label={t.inbox.dateLabel}
                         aria-expanded={dueOpenId === item.id}
                         onClick={() =>
                           setDueOpenId((cur) =>
@@ -274,7 +263,7 @@ export default function Inbox() {
                         className="sort-btn sort-btn-delete"
                         onClick={() => remove(item)}
                       >
-                        Löschen
+                        {t.common.delete}
                       </button>
                     </div>
                   </div>
@@ -290,9 +279,7 @@ export default function Inbox() {
                           }))
                         }
                       />
-                      <p className="inbox-due-hint">
-                        Gilt beim Einsortieren als Aufgabe.
-                      </p>
+                      <p className="inbox-due-hint">{t.inbox.dateHint}</p>
                     </div>
                   )}
                 </li>
@@ -304,7 +291,7 @@ export default function Inbox() {
 
       {count === 0 && items !== null && (
         <p className="inbox-footer-link">
-          <Link to="/">Zu Heute →</Link>
+          <Link to="/">{t.common.toToday}</Link>
         </p>
       )}
     </div>

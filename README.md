@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="frontend/public/og-image-dark.png">
-  <img src="frontend/public/og-image.png" alt="spacetodo – Kopf frei. Alles festhalten, einmal pro Woche sortieren, den Rest vergessen dürfen." width="720">
+  <img src="frontend/public/og-image.png" alt="spacetodo – Clear your head. Capture everything, sort it once a week, and let yourself forget the rest." width="720">
 </picture>
 
 **Get everything out of your head in seconds, sort it once a week, and stop worrying about forgetting things.**
@@ -48,7 +48,7 @@ Because nothing gets lost, your head doesn't have to hold on to it.
 - 🔄 Guided weekly review with keyboard shortcuts
 - 🔔 Web Push reminders for due tasks and your weekly review
 - 🔍 Search across all spaces and the inbox (press `/`)
-- ⚙️ Configurable review day, time and time zone
+- ⚙️ Configurable review day, time and time zone (taken from your browser on first login)
 
 **Works with your AI assistant**
 - 🤖 Built-in **MCP server**: let Claude and other assistants read your tasks, plan your week, tick things off and sort your inbox
@@ -57,7 +57,7 @@ Because nothing gets lost, your head doesn't have to hold on to it.
 **Made to feel calm**
 - 🌗 Light and dark mode (follows your system or pick one)
 - 📱 Installable web app (PWA) for phone and desktop
-- 🇩🇪 German interface
+- 🌍 English and German interface (follows your browser on first login, change it in the settings)
 
 **Self-hosted & private**
 - 🔐 Login via your own OpenID Connect provider (Authorization Code + PKCE), no password database
@@ -164,7 +164,7 @@ Push is optional. To enable it, generate a key pair once and add it to `.env`:
 bunx web-push generate-vapid-keys     # or: npx web-push generate-vapid-keys
 ```
 
-Then turn notifications on per device under **Einstellungen › Benachrichtigungen**. Push requires HTTPS (or `localhost`). On iPhone it works only when SpaceTodo is added to the home screen and opened from there (iOS 16.4+).
+Then turn notifications on per device under **Settings › Notifications**. Push requires HTTPS (or `localhost`). On iPhone it works only when SpaceTodo is added to the home screen and opened from there (iOS 16.4+).
 
 ## 🔐 OIDC setup
 
@@ -220,7 +220,7 @@ Then run `/mcp` in Claude Code, pick **spacetodo** and choose **Authenticate**.
 
 **Other clients** need support for MCP sign-in (OAuth with dynamic client registration). The URL is `https://spacetodo.example.com/mcp`.
 
-Connected assistants are listed under **Einstellungen › KI-Assistenten (MCP)**; **Trennen** ends their access immediately.
+Connected assistants are listed under **Settings › AI assistants (MCP)**; **Disconnect** ends their access immediately.
 
 Security notes: authorization code flow with PKCE, access tokens valid for one hour, refresh tokens that change on every use and expire after 90 days without use. Only SHA-256 hashes of tokens are stored, and they work only on `/mcp`, never on the REST API. Requests with a foreign `Origin` header are rejected (DNS rebinding protection), and each connection is rate-limited. The MCP server needs HTTPS (or `localhost`) and is turned off otherwise. Changing `SESSION_SECRET` means assistants have to be set up again.
 
@@ -328,10 +328,10 @@ flowchart LR
 - [x] MCP server with OAuth sign-in
 - [x] Recurring tasks (daily, weekdays, weekly, monthly or a custom interval such as every 3 months)
 - [x] Search across spaces
+- [x] English interface
 - [ ] Voice capture
 - [ ] "Share to SpaceTodo" from other apps
 - [ ] Import / export
-- [ ] English interface
 
 Ideas and feature requests are welcome in [Issues](https://github.com/Ludoo0/spaceTodo/issues).
 

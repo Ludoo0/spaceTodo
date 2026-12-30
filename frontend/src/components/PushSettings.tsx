@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "@/api";
+import { type Messages, useT } from "@/i18n";
 import {
   disablePush,
   enablePush,
@@ -9,18 +10,23 @@ import {
 
 const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
 
-const HINTS: Record<Exclude<PushState, "on" | "off">, string> = {
-  unsupported: isIos
-    ? "Auf dem iPhone funktionieren Benachrichtigungen nur, wenn du SpaceTodo über „Teilen → Zum Home-Bildschirm“ installierst und von dort öffnest."
-    : "Dieser Browser unterstützt keine Push-Benachrichtigungen.",
-  disabled:
-    "Push ist auf dem Server noch nicht eingerichtet (VAPID-Schlüssel fehlen in der .env).",
-  denied:
-    "Benachrichtigungen sind für diese Seite blockiert. Du kannst sie in den Browser-Einstellungen wieder erlauben.",
-};
+/** Why push cannot be turned on; null when it can. */
+function hint(state: PushState, t: Messages["push"]): string | null {
+  switch (state) {
+    case "unsupported":
+      return isIos ? t.unsupportedIos : t.unsupported;
+    case "disabled":
+      return t.disabled;
+    case "denied":
+      return t.denied;
+    default:
+      return null;
+  }
+}
 
 /** Turns push notifications on or off for this device. */
 export default function PushSettings() {
+  const t = useT().push;
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -37,9 +43,7 @@ export default function PushSettings() {
     try {
       setState(await action());
     } catch (err) {
-      setMessage(
-        err instanceof Error ? err.message : "Das hat nicht geklappt.",
-      );
+      setMessage(err instanceof Error ? err.message : t.failed);
     } finally {
       setBusy(false);
     }
@@ -50,13 +54,9 @@ export default function PushSettings() {
     setMessage(null);
     try {
       const { delivered } = await api.push.test();
-      setMessage(
-        delivered > 0
-          ? `Test gesendet an ${delivered} ${delivered === 1 ? "Gerät" : "Geräte"}.`
-          : "Kein Gerät erreicht.",
-      );
+      setMessage(delivered > 0 ? t.testSent(delivered) : t.testNobody);
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Test fehlgeschlagen.");
+      setMessage(err instanceof Error ? err.message : t.testFailed);
     } finally {
       setBusy(false);
     }
@@ -64,31 +64,27 @@ export default function PushSettings() {
 
   return (
     <section id="push-settings" className="settings-section">
-      <h2 className="section-title">Benachrichtigungen</h2>
-      <p className="settings-hint">
-        Erinnerungen für Aufgaben mit Uhrzeit und für deine wöchentliche
-        Rückschau. Gilt für dieses Gerät; aktiviere es auf Handy und PC jeweils
-        einmal.
-      </p>
+      <h2 className="section-title">{t.title}</h2>
+      <p className="settings-hint">{t.hint}</p>
 
-      {state === null && <p className="empty-hint">wird geprüft …</p>}
+      {state === null && <p className="empty-hint">{t.checking}</p>}
 
       {state !== null && state !== "on" && state !== "off" && (
-        <p className="settings-hint">{HINTS[state]}</p>
+        <p className="settings-hint">{hint(state, t)}</p>
       )}
 
       {(state === "on" || state === "off") && (
         <div className="settings-actions">
           {state === "on" ? (
             <>
-              <span className="push-status">Aktiv auf diesem Gerät ✓</span>
+              <span className="push-status">{t.active}</span>
               <button
                 type="button"
                 className="btn btn-ghost"
                 disabled={busy}
                 onClick={sendTest}
               >
-                Test senden
+                {t.sendTest}
               </button>
               <button
                 type="button"
@@ -96,7 +92,7 @@ export default function PushSettings() {
                 disabled={busy}
                 onClick={() => run(disablePush)}
               >
-                Ausschalten
+                {t.turnOff}
               </button>
             </>
           ) : (
@@ -106,7 +102,7 @@ export default function PushSettings() {
               disabled={busy}
               onClick={() => run(enablePush)}
             >
-              Benachrichtigungen aktivieren
+              {t.turnOn}
             </button>
           )}
         </div>

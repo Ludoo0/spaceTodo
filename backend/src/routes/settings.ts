@@ -14,6 +14,7 @@ function toSettings(user: User) {
     reviewDay: user.reviewDay,
     reviewTime: user.reviewTime,
     timezone: user.timezone,
+    language: user.language,
     lastReviewAt: user.lastReviewAt,
   };
 }
@@ -36,12 +37,13 @@ router.patch("/", async (req, res) => {
 
   const parsed = updateSettingsSchema.safeParse(req.body);
   if (!parsed.success) return returnValidationError(res, parsed.error);
-  const { reviewDay, reviewTime, timezone } = parsed.data;
+  const { reviewDay, reviewTime, timezone, language } = parsed.data;
 
   await user.update({
     ...(reviewDay !== undefined ? { reviewDay } : {}),
     ...(reviewTime !== undefined ? { reviewTime } : {}),
     ...(timezone !== undefined ? { timezone } : {}),
+    ...(language !== undefined ? { language } : {}),
   });
   res.json(toSettings(user));
 });

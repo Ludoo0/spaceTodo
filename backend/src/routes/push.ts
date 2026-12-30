@@ -2,6 +2,7 @@ import { Router } from "express";
 import { v4 as uuidv4 } from "uuid";
 import { PushSubscription } from "@/config/db.ts";
 import { env } from "@/config/env";
+import { requestMessages } from "@/i18n.ts";
 import { requireAuth } from "@/middleware/requireAuth";
 import { pushEnabled, sendToUser } from "@/push/push.ts";
 import {
@@ -25,7 +26,9 @@ router.post("/subscribe", async (req, res) => {
   const userId = req.session.userId;
   if (!userId) return res.status(401).json({ error: "unauthenticated" });
   if (!pushEnabled) {
-    return res.status(503).json({ error: "Push ist nicht eingerichtet" });
+    return res
+      .status(503)
+      .json({ error: requestMessages(req).errors.pushDisabled });
   }
 
   const parsed = pushSubscriptionSchema.safeParse(req.body);
@@ -72,7 +75,7 @@ router.post("/test", async (req, res) => {
 
   const delivered = await sendToUser(userId, {
     title: "SpaceTodo",
-    body: "Benachrichtigungen funktionieren.",
+    body: requestMessages(req).push.test,
     url: "/settings",
     tag: "test",
   });

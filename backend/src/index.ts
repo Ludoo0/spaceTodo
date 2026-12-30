@@ -8,8 +8,12 @@ import pg from "pg";
 
 import { sequelize } from "@/config/db.ts";
 import { env } from "@/config/env";
-import { migrateLegacyTables } from "@/config/migrate.ts";
+import {
+  dropDuplicateUniqueKeys,
+  migrateLegacyTables,
+} from "@/config/migrate.ts";
 import { ensureSessionTable } from "@/config/sessionTable.ts";
+import { requestMessages } from "@/i18n.ts";
 import { mountMcp } from "@/mcp/mount";
 import { startPushScheduler } from "@/push/push.ts";
 import authRoutes from "@/routes/auth";
@@ -96,7 +100,7 @@ app.get("/healthz", (_req, res) => res.json({ ok: true }));
 app.use(
   (
     err: unknown,
-    _req: express.Request,
+    req: express.Request,
     res: express.Response,
     _next: express.NextFunction,
   ) => {
@@ -106,13 +110,13 @@ app.use(
       "code" in err &&
       err.code === "EBADCSRFTOKEN"
     ) {
-      return res
-        .status(403)
-        .json({ error: "Ungültiges CSRF-Token. Bitte Seite neu laden." });
+      return res.status(403).json({ error: requestMessages(req).errors.csrf });
     }
     console.error(err);
     const message = err instanceof Error ? err.message : undefined;
-    res.status(500).json({ error: message || "Interner Serverfehler" });
+    res
+      .status(500)
+      .json({ error: message || requestMessages(req).errors.internal });
   },
 );
 
@@ -122,16 +126,17 @@ const port = env.PORT;
   try {
     // Sync database
     await sequelize.sync({ alter: true });
+    await dropDuplicateUniqueKeys();
     await migrateLegacyTables();
     await ensureSessionTable();
-    console.log("Datenbank synchronisiert");
+    console.log("Database synchronized");
 
     app.listen(port, () => {
-      console.log(`spacetodo backend läuft auf Port ${port}`);
+      console.log(`spacetodo backend listening on port ${port}`);
     });
     startPushScheduler();
   } catch (error) {
-    console.error("Fehler beim Starten des Servers:", error);
+    console.error("Failed to start the server:", error);
     process.exit(1);
   }
 })();

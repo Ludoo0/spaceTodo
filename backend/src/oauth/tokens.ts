@@ -96,7 +96,7 @@ export async function createConnection(data: {
     return issueTokens(connection, transaction);
   });
   await cleanUp().catch((err) => {
-    console.error("Alte MCP-Tokens konnten nicht entfernt werden:", err);
+    console.error("Could not remove old MCP tokens:", err);
   });
   return tokens;
 }
@@ -156,7 +156,7 @@ export async function verifyAccess(
   ) {
     // A failed update must not fail the request.
     await connection.update({ lastUsedAt: new Date(now) }).catch((err) => {
-      console.error("lastUsedAt konnte nicht gespeichert werden:", err);
+      console.error("Could not save lastUsedAt:", err);
     });
   }
   return { connection, expiresAt: row.expiresAt };

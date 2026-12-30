@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api";
 import { DueFields } from "@/components/DueEditor";
 import { CalendarIcon } from "@/components/Icons";
 import TodoList from "@/components/TodoList";
+import { getT, useT } from "@/i18n";
 import { dueInfo } from "@/lib/dates";
 import {
   ITEMS_CHANGED,
@@ -17,11 +18,7 @@ import type { Item, ItemKind, Space } from "@/types";
 
 type Step = "inbox" | "spaces" | "done";
 
-const STEPS: { key: Step; label: string }[] = [
-  { key: "inbox", label: "Eingang leeren" },
-  { key: "spaces", label: "Spaces durchgehen" },
-  { key: "done", label: "Fertig" },
-];
+const STEPS: Step[] = ["inbox", "spaces", "done"];
 
 /** Calls `handler` with the ids of items whose deletion was undone. */
 function useRestoredItems(handler: (ids: string[]) => void) {
@@ -34,6 +31,7 @@ function useRestoredItems(handler: (ids: string[]) => void) {
 }
 
 export default function Review() {
+  const t = useT();
   const [step, setStep] = useState<Step>("inbox");
   const [spaces, setSpaces] = useState<Space[] | null>(null);
   const [sorted, setSorted] = useState(0);
@@ -64,24 +62,29 @@ export default function Review() {
     ),
   );
 
-  const stepIndex = STEPS.findIndex((s) => s.key === step);
+  const stepIndex = STEPS.indexOf(step);
+  const stepLabels: Record<Step, string> = {
+    inbox: t.review.stepInbox,
+    spaces: t.review.stepSpaces,
+    done: t.review.stepDone,
+  };
 
   return (
     <div className="page review-page">
       <header className="page-header">
-        <p className="eyebrow-plain">Rückschau</p>
-        <h1>{STEPS[stepIndex].label}</h1>
-        <ol className="review-steps" aria-label="Schritte">
+        <p className="eyebrow-plain">{t.review.eyebrow}</p>
+        <h1>{stepLabels[step]}</h1>
+        <ol className="review-steps" aria-label={t.review.stepsLabel}>
           {STEPS.map((s, i) => (
             <li
-              key={s.key}
+              key={s}
               className={`review-step${i === stepIndex ? " active" : ""}${
                 i < stepIndex ? " past" : ""
               }`}
               aria-current={i === stepIndex ? "step" : undefined}
             >
               <span className="review-step-num">{i + 1}</span>
-              <span className="review-step-label">{s.label}</span>
+              <span className="review-step-label">{stepLabels[s]}</span>
             </li>
           ))}
         </ol>
@@ -89,7 +92,7 @@ export default function Review() {
 
       {spaces === null ? (
         <div className="notepad">
-          <p className="empty-hint">wird geladen …</p>
+          <p className="empty-hint">{t.common.loading}</p>
         </div>
       ) : step === "inbox" ? (
         <InboxStep
@@ -126,15 +129,11 @@ export default function Review() {
   );
 }
 
-/* --- Step 1: Eingang leeren --- */
+/* --- Step 1: clear the inbox --- */
 
 type SortKind = Exclude<ItemKind, "inbox">;
 
-const SORT_ACTIONS: { kind: SortKind; label: string; key: string }[] = [
-  { kind: "task", label: "Aufgabe", key: "a" },
-  { kind: "someday", label: "Vielleicht", key: "v" },
-  { kind: "note", label: "Notiz", key: "n" },
-];
+const SORT_KINDS: SortKind[] = ["task", "someday", "note"];
 
 function InboxStep({
   spaces,
@@ -147,6 +146,7 @@ function InboxStep({
   onDeleted: (item: Item) => void;
   onNext: () => void;
 }) {
+  const t = useT();
   // Snapshot of the inbox at the start; we walk through it one by one.
   const [queue, setQueue] = useState<Item[] | null>(null);
   const [index, setIndex] = useState(0);
@@ -225,7 +225,9 @@ function InboxStep({
         }
         advance();
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Aktion fehlgeschlagen");
+        setError(
+          err instanceof Error ? err.message : getT().common.actionFailed,
+        );
       } finally {
         setBusy(false);
       }
@@ -233,16 +235,17 @@ function InboxStep({
     [current, busy, spaceId, date, time, advance, onSorted, onDeleted],
   );
 
-  // Desktop shortcuts.
+  // Desktop shortcuts; the letters depend on the language.
+  const { keys } = t.review;
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (isTypingTarget(e.target)) return;
       const key = e.key.toLowerCase();
-      const sortAction = SORT_ACTIONS.find((a) => a.key === key);
-      if (sortAction) {
+      const sortKind = SORT_KINDS.find((kind) => keys[kind] === key);
+      if (sortKind) {
         e.preventDefault();
-        act(sortAction.kind);
+        act(sortKind);
       } else if (key === "delete" || key === "backspace") {
         e.preventDefault();
         act("delete");
@@ -259,12 +262,12 @@ function InboxStep({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [act, spaces, pickSpace]);
+  }, [act, spaces, pickSpace, keys]);
 
   if (queue === null) {
     return (
       <div className="notepad">
-        <p className="empty-hint">wird geladen …</p>
+        <p className="empty-hint">{t.common.loading}</p>
       </div>
     );
   }
@@ -273,14 +276,12 @@ function InboxStep({
     return (
       <div className="review-card review-card-calm">
         <p className="review-calm-title">
-          {total === 0 ? "Dein Eingang ist leer." : "Eingang durchgesehen."}
+          {total === 0 ? t.review.inboxEmpty : t.review.inboxFinished}
         </p>
-        <p className="empty-hint">
-          Weiter geht’s mit einem kurzen Blick in jeden Space.
-        </p>
+        <p className="empty-hint">{t.review.inboxNext}</p>
         <div className="review-nav">
           <button type="button" className="btn btn-primary" onClick={onNext}>
-            Weiter →
+            {t.common.next}
           </button>
         </div>
       </div>
@@ -300,18 +301,13 @@ function InboxStep({
             : undefined
         }
       >
-        <p className="review-progress">
-          {index + 1} von {total}
-        </p>
+        <p className="review-progress">{t.review.progress(index + 1, total)}</p>
         <p className="review-item-title">{current.title}</p>
 
         {error && <p className="form-error">{error}</p>}
 
         {spaces.length === 0 ? (
-          <p className="inbox-hint">
-            Du hast noch keinen Space. Leg links in der Seitenleiste einen an,
-            dann kannst du hier einsortieren.
-          </p>
+          <p className="inbox-hint">{t.review.noSpacesHint}</p>
         ) : (
           <div className="review-spaces">
             {spaces.map((s, i) => (
@@ -337,31 +333,31 @@ function InboxStep({
             aria-expanded={dateOpen}
             onClick={() => setDateOpen((o) => !o)}
           >
-            <CalendarIcon /> {dueLabel ? dueLabel : "Datum (optional)"}
+            <CalendarIcon /> {dueLabel ?? t.review.date}
           </button>
           {dateOpen && (
             <DueFields
               date={date}
               time={time}
-              onChange={(d, t) => {
-                setDate(d);
-                setTime(t);
+              onChange={(newDate, newTime) => {
+                setDate(newDate);
+                setTime(newTime);
               }}
             />
           )}
         </div>
 
         <div className="review-actions">
-          {SORT_ACTIONS.map((a) => (
+          {SORT_KINDS.map((kind) => (
             <button
-              key={a.kind}
+              key={kind}
               type="button"
-              className={`sort-btn review-action sort-btn-${a.kind}`}
+              className={`sort-btn review-action sort-btn-${kind}`}
               disabled={!spaceId || busy}
-              onClick={() => act(a.kind)}
+              onClick={() => act(kind)}
             >
-              {a.label}
-              <kbd className="review-kbd">{a.key}</kbd>
+              {t.kinds[kind]}
+              <kbd className="review-kbd">{keys[kind]}</kbd>
             </button>
           ))}
           <button
@@ -370,8 +366,8 @@ function InboxStep({
             disabled={busy}
             onClick={() => act("delete")}
           >
-            Löschen
-            <kbd className="review-kbd">Entf</kbd>
+            {t.common.delete}
+            <kbd className="review-kbd">{t.review.deleteKey}</kbd>
           </button>
           <button
             type="button"
@@ -379,27 +375,32 @@ function InboxStep({
             disabled={busy}
             onClick={() => act("skip")}
           >
-            Überspringen
+            {t.review.skip}
             <kbd className="review-kbd">s</kbd>
           </button>
         </div>
       </div>
 
       <p className="review-shortcuts">
-        Tasten: <kbd>1</kbd>–<kbd>9</kbd> Space · <kbd>a</kbd> Aufgabe ·{" "}
-        <kbd>v</kbd> Vielleicht · <kbd>n</kbd> Notiz · <kbd>Entf</kbd> Löschen ·{" "}
-        <kbd>s</kbd> Überspringen
+        {t.review.shortcuts} <kbd>1</kbd>–<kbd>9</kbd> {t.space.eyebrow} ·{" "}
+        {SORT_KINDS.map((kind) => (
+          <Fragment key={kind}>
+            <kbd>{keys[kind]}</kbd> {t.kinds[kind]} ·{" "}
+          </Fragment>
+        ))}
+        <kbd>{t.review.deleteKey}</kbd> {t.common.delete} · <kbd>s</kbd>{" "}
+        {t.review.skip}
       </p>
       <p className="review-skip-step">
         <button type="button" className="btn btn-ghost" onClick={onNext}>
-          Eingang später – weiter zu den Spaces →
+          {t.review.skipInbox}
         </button>
       </p>
     </>
   );
 }
 
-/* --- Step 2: Spaces durchgehen --- */
+/* --- Step 2: go through the spaces --- */
 
 function SpacesStep({
   spaces,
@@ -414,6 +415,7 @@ function SpacesStep({
   onBack: () => void;
   onNext: () => void;
 }) {
+  const t = useT();
   const [index, setIndex] = useState(0);
   const [items, setItems] = useState<Item[] | null>(null);
   const space = spaces[Math.min(index, spaces.length - 1)] as Space | undefined;
@@ -436,10 +438,10 @@ function SpacesStep({
   if (!space) {
     return (
       <div className="review-card review-card-calm">
-        <p className="review-calm-title">Noch keine Spaces.</p>
+        <p className="review-calm-title">{t.review.noSpaces}</p>
         <div className="review-nav">
           <button type="button" className="btn btn-primary" onClick={onNext}>
-            Weiter →
+            {t.common.next}
           </button>
         </div>
       </div>
@@ -459,7 +461,7 @@ function SpacesStep({
     >
       <div className="review-space-head">
         <p className="review-progress">
-          Space {index + 1} von {spaces.length}
+          {t.review.spaceProgress(index + 1, spaces.length)}
         </p>
         <h2 className="review-space-name">
           <span className="space-dot" />
@@ -469,15 +471,15 @@ function SpacesStep({
 
       {items === null ? (
         <div className="notepad">
-          <p className="empty-hint">wird geladen …</p>
+          <p className="empty-hint">{t.common.loading}</p>
         </div>
       ) : (
         <>
           <section className="today-section">
-            <h3 className="today-section-title">Offene Aufgaben</h3>
+            <h3 className="today-section-title">{t.review.openTasks}</h3>
             <TodoList
               items={tasks}
-              emptyLabel="Keine offenen Aufgaben."
+              emptyLabel={t.review.noOpenTasks}
               onToggleDone={(t) => {
                 onToggleDone(t, !t.done);
                 api.items.update(t.id, { done: !t.done });
@@ -493,10 +495,10 @@ function SpacesStep({
             />
           </section>
           <section className="today-section">
-            <h3 className="today-section-title">Vielleicht</h3>
+            <h3 className="today-section-title">{t.kinds.someday}</h3>
             <TodoList
               items={someday}
-              emptyLabel="Nichts auf der Vielleicht-Liste."
+              emptyLabel={t.review.noSomeday}
               onPromote={(t) => api.items.update(t.id, { kind: "task" })}
               onEdit={(t, changes) => api.items.update(t.id, changes)}
               onRemove={(t) => api.items.remove(t.id)}
@@ -511,7 +513,7 @@ function SpacesStep({
           className="btn btn-ghost"
           onClick={() => (index === 0 ? onBack() : setIndex(index - 1))}
         >
-          ← Zurück
+          {t.review.back}
         </button>
         <button
           type="button"
@@ -521,14 +523,14 @@ function SpacesStep({
             else setIndex(index + 1);
           }}
         >
-          {isLast ? "Abschließen →" : "Weiter →"}
+          {isLast ? t.review.finish : t.common.next}
         </button>
       </div>
     </div>
   );
 }
 
-/* --- Step 3: Fertig --- */
+/* --- Step 3: done --- */
 
 function DoneStep({
   sorted,
@@ -539,6 +541,7 @@ function DoneStep({
   deleted: number;
   done: number;
 }) {
+  const t = useT();
   const [status, setStatus] = useState<"saving" | "saved" | "error">("saving");
   const started = useRef(false);
 
@@ -553,31 +556,18 @@ function DoneStep({
 
   return (
     <div className="review-card review-card-calm">
-      <p className="review-calm-title">
-        Gut gemacht. Alles ist an seinem Platz.
-      </p>
+      <p className="review-calm-title">{t.review.doneTitle}</p>
       <ul className="review-summary">
-        <li>
-          <strong>{sorted}</strong> {sorted === 1 ? "Eintrag" : "Einträge"}{" "}
-          einsortiert
-        </li>
-        {deleted > 0 && (
-          <li>
-            <strong>{deleted}</strong> gelöscht
-          </li>
-        )}
-        <li>
-          <strong>{done}</strong> {done === 1 ? "Aufgabe" : "Aufgaben"} erledigt
-        </li>
+        <li>{t.review.sorted(sorted)}</li>
+        {deleted > 0 && <li>{t.review.deleted(deleted)}</li>}
+        <li>{t.review.completed(done)}</li>
       </ul>
       {status === "error" && (
-        <p className="form-error">
-          Die Rückschau konnte nicht gespeichert werden.
-        </p>
+        <p className="form-error">{t.review.saveFailed}</p>
       )}
       <div className="review-nav review-nav-center">
         <Link to="/" className="btn btn-primary">
-          Zu Heute →
+          {t.common.toToday}
         </Link>
       </div>
     </div>

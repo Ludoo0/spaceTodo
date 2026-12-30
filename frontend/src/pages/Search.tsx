@@ -1,18 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "@/api";
+import { type Messages, useT } from "@/i18n";
 import { dueInfo } from "@/lib/dates";
 import { ITEMS_CHANGED, useWindowEvents } from "@/lib/itemsEvents";
-import type { Item, ItemKind } from "@/types";
+import type { Item } from "@/types";
 
 const DEBOUNCE_MS = 200;
-
-const KIND_LABELS: Record<ItemKind, string> = {
-  inbox: "Eingang",
-  task: "Aufgabe",
-  someday: "Vielleicht",
-  note: "Notiz",
-};
 
 /** The page that shows the item. */
 function itemPath(item: Item): string {
@@ -21,16 +15,17 @@ function itemPath(item: Item): string {
   return `/space/${item.spaceId}${tab[item.kind]}`;
 }
 
-function describe(item: Item): string {
+function describe(item: Item, t: Messages): string {
   return [
-    KIND_LABELS[item.kind],
-    item.done ? "erledigt" : dueInfo(item.dueDate, item.dueTime)?.label,
+    t.kinds[item.kind],
+    item.done ? t.search.done : dueInfo(item.dueDate, item.dueTime)?.label,
   ]
     .filter(Boolean)
     .join(" · ");
 }
 
 export default function Search() {
+  const t = useT();
   // The search runs with the text in the URL, so "back" returns to the results.
   // The input has its own state: the router applies URL changes with a delay,
   // which would swallow letters while typing fast.
@@ -39,7 +34,7 @@ export default function Search() {
   const [text, setText] = useState(query);
   const written = useRef(query);
 
-  // URL changed by a link, not by typing (e.g. "Suche" in the sidebar)
+  // URL changed by a link, not by typing (e.g. "Search" in the sidebar)
   useEffect(() => {
     if (query === written.current) return;
     written.current = query;
@@ -90,8 +85,8 @@ export default function Search() {
   return (
     <div className="page">
       <header className="page-header">
-        <p className="eyebrow-plain">Suche</p>
-        <h1>Alles durchsuchen</h1>
+        <p className="eyebrow-plain">{t.search.eyebrow}</p>
+        <h1>{t.search.title}</h1>
       </header>
 
       <input
@@ -102,23 +97,19 @@ export default function Search() {
         value={text}
         maxLength={200}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Aufgaben, Notizen, Eingang …"
-        aria-label="Suchbegriff"
+        placeholder={t.search.placeholder}
+        aria-label={t.search.label}
         enterKeyHint="search"
         autoComplete="off"
       />
 
-      {error && <p className="form-error">Suche fehlgeschlagen</p>}
+      {error && <p className="form-error">{t.search.failed}</p>}
 
       <div aria-live="polite">
         {query && result?.items.length === 0 && (
-          <p className="empty-hint">Nichts gefunden.</p>
+          <p className="empty-hint">{t.search.nothing}</p>
         )}
-        {result?.hasMore && (
-          <p className="empty-hint">
-            Es gibt noch mehr Treffer. Gib mehr ein, um sie einzugrenzen.
-          </p>
-        )}
+        {result?.hasMore && <p className="empty-hint">{t.search.more}</p>}
       </div>
 
       {result && result.items.length > 0 && (
@@ -134,7 +125,9 @@ export default function Search() {
                   {item.body && (
                     <span className="search-result-body">{item.body}</span>
                   )}
-                  <span className="search-result-kind">{describe(item)}</span>
+                  <span className="search-result-kind">
+                    {describe(item, t)}
+                  </span>
                 </span>
                 {item.space && (
                   <span

@@ -1,17 +1,14 @@
 import { useEffect, useState } from "react";
 import { api } from "@/api";
 import Logo from "@/components/Logo";
-import {
-  type ConnectionRequest,
-  type McpScope,
-  SCOPE_LABEL,
-  type User,
-} from "@/types";
+import { getT, useT } from "@/i18n";
+import type { ConnectionRequest, McpScope, User } from "@/types";
 
 const SCOPES: McpScope[] = ["write", "read"];
 
 /** Consent page: an AI assistant asks for access to the user's account. */
 export default function Connect({ user }: { user: User }) {
+  const t = useT();
   const account = user.name || user.email;
   const token =
     new URLSearchParams(window.location.search).get("request") ?? "";
@@ -28,7 +25,7 @@ export default function Connect({ user }: { user: User }) {
         setScope(r.scope);
       })
       .catch((err) =>
-        setError(err instanceof Error ? err.message : "Laden fehlgeschlagen"),
+        setError(err instanceof Error ? err.message : getT().common.loadFailed),
       );
   }, [token]);
 
@@ -44,7 +41,7 @@ export default function Connect({ user }: { user: User }) {
       setStatus("done");
       window.location.assign(redirectTo);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Das hat nicht geklappt");
+      setError(err instanceof Error ? err.message : t.connect.failed);
       setStatus("open");
     }
   }
@@ -55,30 +52,22 @@ export default function Connect({ user }: { user: User }) {
         <Logo size={36} className="login-logo" />
 
         {error && <p className="form-error">{error}</p>}
-        {!request && !error && <p>wird geladen …</p>}
+        {!request && !error && <p>{t.common.loading}</p>}
 
-        {request && status === "done" && (
-          <p>Fertig. Du kannst dieses Fenster schließen.</p>
-        )}
+        {request && status === "done" && <p>{t.connect.done}</p>}
 
         {request && status !== "done" && (
           <>
             <h1 className="connect-title">
-              „{request.clientName}“ möchte auf dein SpaceTodo zugreifen
+              {t.connect.title(request.clientName)}
             </h1>
             <p className="connect-hint">
-              {account && (
-                <>
-                  Angemeldet als <strong>{account}</strong>.{" "}
-                </>
-              )}
-              Danach geht es zurück zu <strong>{request.redirectTarget}</strong>
-              . Erlaube das nur, wenn du die Anmeldung gerade selbst gestartet
-              hast.
+              {account && <>{t.connect.signedInAs(account)} </>}
+              {t.connect.hint(request.redirectTarget)}
             </p>
 
             <fieldset className="connect-scopes">
-              <legend>Rechte</legend>
+              <legend>{t.connect.permissions}</legend>
               {SCOPES.filter(
                 (s) => s === "read" || request.scope === "write",
               ).map((s) => (
@@ -89,7 +78,7 @@ export default function Connect({ user }: { user: User }) {
                     checked={scope === s}
                     onChange={() => setScope(s)}
                   />
-                  {SCOPE_LABEL[s]}
+                  {t.scopes[s]}
                 </label>
               ))}
             </fieldset>
@@ -101,7 +90,7 @@ export default function Connect({ user }: { user: User }) {
                 disabled={status === "busy"}
                 onClick={() => decide(true)}
               >
-                Erlauben
+                {t.connect.allow}
               </button>
               <button
                 type="button"
@@ -109,7 +98,7 @@ export default function Connect({ user }: { user: User }) {
                 disabled={status === "busy"}
                 onClick={() => decide(false)}
               >
-                Ablehnen
+                {t.connect.deny}
               </button>
             </div>
           </>

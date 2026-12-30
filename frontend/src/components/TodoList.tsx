@@ -3,6 +3,7 @@ import DueEditor from "@/components/DueEditor";
 import { CalendarIcon, CheckIcon, CloseIcon } from "@/components/Icons";
 import ItemLink from "@/components/ItemLink";
 import TaskEditor, { type TaskChanges } from "@/components/TaskEditor";
+import { useT } from "@/i18n";
 import { dueInfo, localDateString } from "@/lib/dates";
 import { recurrenceLabel } from "@/lib/recurrence";
 import type { Item, Recurrence } from "@/types";
@@ -10,11 +11,11 @@ import type { Item, Recurrence } from "@/types";
 interface Props {
   items: Item[];
   onAdd?: (title: string) => void;
-  /** Without this the done-checkbox is hidden (e.g. for "Vielleicht"). */
+  /** Without this the done-checkbox is hidden (e.g. for "maybe" items). */
   onToggleDone?: (item: Item) => void;
   /** Without this the priority star is hidden. */
   onTogglePriority?: (item: Item) => void;
-  /** Optional "→ Aufgabe" action (used for "Vielleicht" items). */
+  /** Optional "→ Task" action (used for "maybe" items). */
   onPromote?: (item: Item) => void;
   /** Enables the 📅 due date editor. */
   onSetDue?: (
@@ -44,6 +45,7 @@ export default function TodoList({
   emptyLabel,
   addPlaceholder,
 }: Props) {
+  const text = useT();
   const [draft, setDraft] = useState("");
   const [dueEditId, setDueEditId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
@@ -61,18 +63,18 @@ export default function TodoList({
       {onAdd && (
         <form className="todo-add-row" onSubmit={submit}>
           <input
-            placeholder={addPlaceholder || "Neue Aufgabe …"}
+            placeholder={addPlaceholder || text.tasks.placeholder}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
           />
           <button type="submit" className="btn btn-small">
-            Hinzufügen
+            {text.common.add}
           </button>
         </form>
       )}
 
       {items.length === 0 && (
-        <p className="empty-hint">{emptyLabel || "Keine Aufgaben."}</p>
+        <p className="empty-hint">{emptyLabel || text.tasks.empty}</p>
       )}
 
       <ul className="todo-list">
@@ -84,7 +86,7 @@ export default function TodoList({
           const repeatMark = t.recurrence && (
             <span
               className="todo-repeat"
-              title={`Wiederholt sich: ${recurrenceLabel(t.recurrence)}`}
+              title={text.tasks.repeats(recurrenceLabel(t.recurrence))}
             >
               {" "}
               ↻
@@ -96,7 +98,7 @@ export default function TodoList({
                 <button
                   type="button"
                   className="todo-check"
-                  aria-label="erledigt umschalten"
+                  aria-label={text.tasks.toggleDone}
                   aria-pressed={t.done}
                   onClick={() => onToggleDone(t)}
                 >
@@ -107,7 +109,7 @@ export default function TodoList({
                 <button
                   type="button"
                   className="todo-title"
-                  title="Klicken zum Bearbeiten"
+                  title={text.common.clickToEdit}
                   aria-expanded={editId === t.id}
                   onClick={() => {
                     setDueEditId(null);
@@ -134,8 +136,8 @@ export default function TodoList({
                 <button
                   type="button"
                   className={due ? dueClass : "todo-due-add"}
-                  title={due ? "Termin ändern" : "Termin setzen"}
-                  aria-label={due ? undefined : "Termin setzen"}
+                  title={due ? text.tasks.changeDue : text.tasks.setDue}
+                  aria-label={due ? undefined : text.tasks.setDue}
                   aria-expanded={dueEditId === t.id}
                   onClick={() => {
                     setEditId(null);
@@ -157,17 +159,17 @@ export default function TodoList({
                 <button
                   type="button"
                   className="todo-promote"
-                  title="Zur Aufgabe machen"
+                  title={text.tasks.promoteHint}
                   onClick={() => onPromote(t)}
                 >
-                  → Aufgabe
+                  {text.tasks.promote}
                 </button>
               )}
               {onTogglePriority && (
                 <button
                   type="button"
                   className={`todo-star${t.priority ? " active" : ""}`}
-                  title="Priorität umschalten"
+                  title={text.tasks.togglePriority}
                   onClick={() => onTogglePriority(t)}
                 >
                   ★
@@ -176,8 +178,8 @@ export default function TodoList({
               <button
                 type="button"
                 className="todo-remove"
-                title="löschen"
-                aria-label="löschen"
+                title={text.common.delete}
+                aria-label={text.common.delete}
                 onClick={() => onRemove(t)}
               >
                 <CloseIcon />

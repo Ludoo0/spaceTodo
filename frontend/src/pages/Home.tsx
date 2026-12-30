@@ -3,27 +3,24 @@ import { Link } from "react-router-dom";
 import { api } from "@/api";
 import type { TaskChanges } from "@/components/TaskEditor";
 import TodoList from "@/components/TodoList";
+import { type Messages, useT } from "@/i18n";
 import { formatLongDate, localDateString } from "@/lib/dates";
 import { ITEMS_CHANGED, useWindowEvents } from "@/lib/itemsEvents";
 import type { Item, Recurrence, Settings } from "@/types";
 
 const REVIEW_INTERVAL_DAYS = 7;
 
-function reviewHint(settings: Settings | null): string | null {
+function reviewHint(
+  settings: Settings | null,
+  t: Messages["home"],
+): string | null {
   if (!settings) return null;
-  if (!settings.lastReviewAt) return "Noch keine Rückschau gemacht";
+  if (!settings.lastReviewAt) return t.neverReviewed;
   const days = Math.floor(
     (Date.now() - new Date(settings.lastReviewAt).getTime()) / 86_400_000,
   );
   if (days < REVIEW_INTERVAL_DAYS) return null;
-  return `Letzte Rückschau vor ${days} Tagen`;
-}
-
-function greeting(now: Date): string {
-  const hour = now.getHours();
-  if (hour >= 5 && hour < 11) return "Guten Morgen.";
-  if (hour >= 11 && hour < 18) return "Guten Tag.";
-  return "Guten Abend.";
+  return t.lastReview(days);
 }
 
 const listHandlers = {
@@ -41,6 +38,7 @@ const listHandlers = {
 };
 
 export default function Home() {
+  const { home: t, common } = useT();
   const [items, setItems] = useState<Item[] | null>(null);
   const [inboxCount, setInboxCount] = useState(0);
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -75,7 +73,7 @@ export default function Home() {
   const important = list.filter(
     (i) => i.priority && (!i.dueDate || i.dueDate > today),
   );
-  const hint = reviewHint(settings);
+  const hint = reviewHint(settings, t);
   const now = new Date();
 
   return (
@@ -83,44 +81,36 @@ export default function Home() {
       <header className="page-header">
         <p className="eyebrow-plain">{formatLongDate(now)}</p>
         <h1>
-          {greeting(now)}
+          {t.greeting(now.getHours())}
           {list.length > 0 && (
-            <span className="page-title-soft">
-              {" "}
-              {list.length} {list.length === 1 ? "Ding" : "Dinge"} für heute.
-            </span>
+            <span className="page-title-soft"> {t.summary(list.length)}</span>
           )}
         </h1>
       </header>
 
       {inboxCount > 0 && (
         <Link to="/inbox" className="inbox-banner">
-          <strong>
-            {inboxCount} {inboxCount === 1 ? "Gedanke" : "Gedanken"} im Eingang
-          </strong>
-          <span>{inboxCount === 1 ? "wartet" : "warten"} aufs Sortieren →</span>
+          <strong>{t.inboxCount(inboxCount)}</strong>
+          <span>{t.inboxWaiting(inboxCount)}</span>
         </Link>
       )}
 
       {hint && (
         <Link to="/review" className="review-banner">
           <strong>{hint}</strong>
-          <span>Rückschau starten →</span>
+          <span>{t.startReview}</span>
         </Link>
       )}
 
       {items === null ? (
         <div className="notepad">
-          <p className="empty-hint">wird geladen …</p>
+          <p className="empty-hint">{common.loading}</p>
         </div>
       ) : list.length === 0 ? (
         <div className="notepad">
           <div className="inbox-empty">
-            <p className="inbox-empty-title">Heute ist nichts fällig.</p>
-            <p className="empty-hint">
-              Gib Aufgaben ein Datum oder markiere sie mit ★, damit sie hier
-              erscheinen.
-            </p>
+            <p className="inbox-empty-title">{t.emptyTitle}</p>
+            <p className="empty-hint">{t.emptyHint}</p>
           </div>
         </div>
       ) : (
@@ -128,14 +118,14 @@ export default function Home() {
           {overdue.length > 0 && (
             <section className="today-section today-overdue">
               <h2 className="today-section-title">
-                Überfällig <span className="tab-count">{overdue.length}</span>
+                {t.overdue} <span className="tab-count">{overdue.length}</span>
               </h2>
               <TodoList items={overdue} showSpaceTag {...listHandlers} />
             </section>
           )}
           <section className="today-section">
             <h2 className="today-section-title">
-              Heute
+              {t.today}
               {dueToday.length > 0 && (
                 <span className="tab-count">{dueToday.length}</span>
               )}
@@ -143,14 +133,15 @@ export default function Home() {
             <TodoList
               items={dueToday}
               showSpaceTag
-              emptyLabel="Für heute ist nichts terminiert."
+              emptyLabel={t.nothingToday}
               {...listHandlers}
             />
           </section>
           {important.length > 0 && (
             <section className="today-section">
               <h2 className="today-section-title">
-                Wichtig <span className="tab-count">{important.length}</span>
+                {t.important}{" "}
+                <span className="tab-count">{important.length}</span>
               </h2>
               <TodoList items={important} showSpaceTag {...listHandlers} />
             </section>

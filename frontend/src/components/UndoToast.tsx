@@ -1,26 +1,22 @@
+import { useT } from "@/i18n";
 import { undoDelete, useDeleteStatus } from "@/lib/undoDelete";
 
 /** Offers to undo the latest deletions for a few seconds. */
 export default function UndoToast() {
+  const t = useT();
   const status = useDeleteStatus();
 
   return (
     <div className="toast-area" role="status">
       {status.type === "undoable" && (
         <div className="toast">
-          <span>
-            {status.count === 1
-              ? "Eintrag gelöscht"
-              : `${status.count} Einträge gelöscht`}
-          </span>
+          <span>{t.undo.deleted(status.count)}</span>
           <button type="button" className="link-btn" onClick={undoDelete}>
-            Rückgängig
+            {t.undo.undo}
           </button>
         </div>
       )}
-      {status.type === "failed" && (
-        <div className="toast">Löschen fehlgeschlagen</div>
-      )}
+      {status.type === "failed" && <div className="toast">{t.undo.failed}</div>}
     </div>
   );
 }

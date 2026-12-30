@@ -1,5 +1,6 @@
 import type { Response } from "express";
 import { z } from "zod";
+import { LANGUAGES } from "@/i18n.ts";
 import { RECURRENCE_PATTERN, type Recurrence } from "@/services/recurrence.ts";
 
 export const createSpaceSchema = z.object({
@@ -43,7 +44,7 @@ export const linkSchema = z
     } catch {
       return false;
     }
-  }, "Nur http(s)- oder obsidian://-Links");
+  }, "Only http(s) or obsidian:// links");
 
 // The pattern guarantees the type; a plain string schema keeps the pattern
 // visible to MCP clients.
@@ -51,7 +52,7 @@ export const recurrenceSchema = z
   .string()
   .regex(
     RECURRENCE_PATTERN,
-    'Erlaubt: daily, weekdays, weekly, monthly oder z. B. "3-months"',
+    'Allowed: daily, weekdays, weekly, monthly or e.g. "3-months"',
   ) as unknown as z.ZodType<Recurrence>;
 
 export const itemKindSchema = z.enum(["inbox", "task", "someday", "note"]);
@@ -93,21 +94,21 @@ export const searchQuerySchema = z.object({
   q: z.string().trim().min(1).max(200),
 });
 
+export const timezoneSchema = z.string().refine((tz) => {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}, "Unknown time zone");
+
 export const updateSettingsSchema = z
   .object({
     reviewDay: z.number().int().min(0).max(6).optional(),
     reviewTime: timeSchema.optional(),
-    timezone: z
-      .string()
-      .refine((tz) => {
-        try {
-          new Intl.DateTimeFormat("de-DE", { timeZone: tz });
-          return true;
-        } catch {
-          return false;
-        }
-      }, "Unbekannte Zeitzone")
-      .optional(),
+    timezone: timezoneSchema.optional(),
+    language: z.enum(LANGUAGES).optional(),
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: "Atleast one field must be provided",

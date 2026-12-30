@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CloseIcon, PencilIcon } from "@/components/Icons";
 import ItemLink from "@/components/ItemLink";
+import { useT } from "@/i18n";
 import type { Item } from "@/types";
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function NoteList({ notes, onAdd, onSave, onRemove }: Props) {
+  const t = useT();
   const [draft, setDraft] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -44,18 +46,16 @@ export default function NoteList({ notes, onAdd, onSave, onRemove }: Props) {
     <div className="notepad">
       <form className="todo-add-row" onSubmit={submit}>
         <input
-          placeholder="Neue Notiz …"
+          placeholder={t.notes.placeholder}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
         />
         <button type="submit" className="btn btn-small">
-          Hinzufügen
+          {t.common.add}
         </button>
       </form>
 
-      {notes.length === 0 && (
-        <p className="empty-hint">Noch keine Notizen in diesem Space.</p>
-      )}
+      {notes.length === 0 && <p className="empty-hint">{t.notes.empty}</p>}
 
       <ul className="note-list">
         {notes.map((note) =>
@@ -68,15 +68,15 @@ export default function NoteList({ notes, onAdd, onSave, onRemove }: Props) {
                   autoFocus
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
-                  aria-label="Titel"
+                  aria-label={t.common.title}
                 />
                 <textarea
                   className="note-edit-body"
                   value={editBody}
                   onChange={(e) => setEditBody(e.target.value)}
-                  placeholder="Details, Gedanken, Links …"
+                  placeholder={t.notes.bodyPlaceholder}
                   rows={6}
-                  aria-label="Inhalt"
+                  aria-label={t.notes.bodyLabel}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                       e.currentTarget.form?.requestSubmit();
@@ -90,14 +90,14 @@ export default function NoteList({ notes, onAdd, onSave, onRemove }: Props) {
                     className="btn btn-ghost"
                     onClick={() => setEditingId(null)}
                   >
-                    Abbrechen
+                    {t.common.cancel}
                   </button>
                   <button
                     type="submit"
                     className="btn btn-small"
                     disabled={!editTitle.trim()}
                   >
-                    Speichern
+                    {t.common.save}
                   </button>
                 </div>
               </form>
@@ -107,7 +107,7 @@ export default function NoteList({ notes, onAdd, onSave, onRemove }: Props) {
               <button
                 type="button"
                 className="note-content"
-                title="Bearbeiten"
+                title={t.common.edit}
                 onClick={() => startEdit(note)}
               >
                 <span className="note-title">{note.title}</span>
@@ -118,8 +118,8 @@ export default function NoteList({ notes, onAdd, onSave, onRemove }: Props) {
                 <button
                   type="button"
                   className="note-edit-btn"
-                  title="Bearbeiten"
-                  aria-label="Bearbeiten"
+                  title={t.common.edit}
+                  aria-label={t.common.edit}
                   onClick={() => startEdit(note)}
                 >
                   <PencilIcon />
@@ -127,8 +127,8 @@ export default function NoteList({ notes, onAdd, onSave, onRemove }: Props) {
                 <button
                   type="button"
                   className="todo-remove"
-                  title="löschen"
-                  aria-label="löschen"
+                  title={t.common.delete}
+                  aria-label={t.common.delete}
                   onClick={() => onRemove(note)}
                 >
                   <CloseIcon />

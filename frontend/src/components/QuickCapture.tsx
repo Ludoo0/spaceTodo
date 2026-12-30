@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/api";
+import { useT } from "@/i18n";
 import { isTypingTarget } from "@/lib/keyboard";
 
 export default function QuickCapture() {
+  const t = useT();
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
@@ -59,8 +61,8 @@ export default function QuickCapture() {
         onKeyDown={(e) => {
           if (e.key === "Escape") e.currentTarget.blur();
         }}
-        placeholder="Was geht dir durch den Kopf?"
-        aria-label="Schnell erfassen"
+        placeholder={t.quickCapture.placeholder}
+        aria-label={t.quickCapture.label}
         enterKeyHint="done"
       />
       <span
@@ -69,11 +71,11 @@ export default function QuickCapture() {
         }`}
         aria-live="polite"
       >
-        {status === "saved" && "Im Eingang ✓"}
-        {status === "error" && "Fehler – nochmal?"}
+        {status === "saved" && t.quickCapture.saved}
+        {status === "error" && t.quickCapture.failed}
       </span>
       {status === "idle" && (
-        <kbd className="quick-capture-key" title="Taste N fokussiert das Feld">
+        <kbd className="quick-capture-key" title={t.quickCapture.keyHint}>
           N
         </kbd>
       )}

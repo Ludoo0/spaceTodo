@@ -48,7 +48,7 @@ function cleanName(name: string | undefined): string {
   const cleaned = (name ?? "")
     .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, "")
     .trim();
-  return Array.from(cleaned).slice(0, 80).join("") || "Unbekannte App";
+  return Array.from(cleaned).slice(0, 80).join("") || "Unknown app";
 }
 
 function toClient(
