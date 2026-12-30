@@ -8,7 +8,10 @@ import pg from "pg";
 
 import { sequelize } from "@/config/db.ts";
 import { env } from "@/config/env";
-import { migrateLegacyTables } from "@/config/migrate.ts";
+import {
+  dropDuplicateUniqueKeys,
+  migrateLegacyTables,
+} from "@/config/migrate.ts";
 import { ensureSessionTable } from "@/config/sessionTable.ts";
 import { requestMessages } from "@/i18n.ts";
 import { mountMcp } from "@/mcp/mount";
@@ -123,6 +126,7 @@ const port = env.PORT;
   try {
     // Sync database
     await sequelize.sync({ alter: true });
+    await dropDuplicateUniqueKeys();
     await migrateLegacyTables();
     await ensureSessionTable();
     console.log("Database synchronized");

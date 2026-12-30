@@ -12,6 +12,15 @@ export const sequelize = new Sequelize(env.DATABASE_URL, {
   logging: false,
 });
 
+/**
+ * Unique column as a named index. With `unique: true` on the column,
+ * `sync({ alter: true })` would add another constraint on every start. The name
+ * is the one PostgreSQL gave the first constraint, so existing databases keep it.
+ */
+function uniqueIndex(table: string, column: string) {
+  return { unique: true, fields: [column], name: `${table}_${column}_key` };
+}
+
 // User Model
 export class User extends Model {
   declare id: string;
@@ -38,7 +47,6 @@ User.init(
     oidcSub: {
       type: DataTypes.STRING,
       allowNull: false,
-      unique: true,
     },
     email: {
       type: DataTypes.STRING,
@@ -94,6 +102,7 @@ User.init(
     modelName: "User",
     tableName: "User",
     timestamps: false,
+    indexes: [uniqueIndex("User", "oidcSub")],
   },
 );
 
@@ -325,7 +334,6 @@ PushSubscription.init(
     endpoint: {
       type: DataTypes.TEXT,
       allowNull: false,
-      unique: true,
     },
     p256dh: {
       type: DataTypes.STRING,
@@ -350,6 +358,7 @@ PushSubscription.init(
     modelName: "PushSubscription",
     tableName: "PushSubscription",
     timestamps: false,
+    indexes: [uniqueIndex("PushSubscription", "endpoint")],
   },
 );
 

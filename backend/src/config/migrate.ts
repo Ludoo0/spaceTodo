@@ -120,3 +120,26 @@ export async function migrateLegacyTables(): Promise<void> {
     );
   });
 }
+
+/**
+ * Removes the duplicate unique constraints ("User_oidcSub_key1", "…_key2", …)
+ * that earlier versions added on every start. Runs after the sync, so the
+ * original "…_key" exists and the columns stay unique all the time.
+ */
+export async function dropDuplicateUniqueKeys(): Promise<void> {
+  const duplicates = await sequelize.query<{ table: string; name: string }>(
+    `SELECT t.relname AS "table", c.conname AS name
+       FROM pg_constraint c
+       JOIN pg_class t ON t.oid = c.conrelid
+      WHERE c.contype = 'u'
+        AND c.connamespace = current_schema()::regnamespace
+        AND c.conname ~ '^(User_oidcSub|PushSubscription_endpoint)_key[0-9]+$'`,
+    { type: QueryTypes.SELECT },
+  );
+  for (const { table, name } of duplicates) {
+    await sequelize.query(`ALTER TABLE "${table}" DROP CONSTRAINT "${name}"`);
+  }
+  if (duplicates.length > 0) {
+    console.log(`Removed ${duplicates.length} duplicate unique constraints`);
+  }
+}
