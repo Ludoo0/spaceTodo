@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from "uuid";
 import { generators, getOidcClient } from "@/auth";
 import { User } from "@/config/db";
 import { env } from "@/config/env";
+import { requestLanguage, requestMessages } from "@/i18n.ts";
 
 const router = Router();
 
@@ -49,9 +50,7 @@ router.get("/callback", async (req, res, next) => {
     const client = await getOidcClient();
     const pending = req.session.oidc;
     if (!pending) {
-      return res
-        .status(400)
-        .send("Login-Session abgelaufen. Bitte erneut einloggen.");
+      return res.status(400).send(requestMessages(req).errors.loginExpired);
     }
 
     const params = client.callbackParams(req);
@@ -72,6 +71,7 @@ router.get("/callback", async (req, res, next) => {
         name: ((userinfo.name as string) ?? userinfo.preferred_username) as
           | string
           | undefined,
+        language: requestLanguage(req),
       },
     });
 
@@ -107,7 +107,12 @@ router.get("/me", async (req, res) => {
     return res.status(401).json({ error: "unauthenticated" });
   const user = await User.findByPk(req.session.userId);
   if (!user) return res.status(401).json({ error: "unauthenticated" });
-  res.json({ id: user.id, email: user.email, name: user.name });
+  res.json({
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    language: user.language,
+  });
 });
 
 export default router;

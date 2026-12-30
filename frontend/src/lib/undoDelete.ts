@@ -17,7 +17,7 @@ export type DeleteStatus =
   | { type: "undoable"; count: number }
   | { type: "failed" };
 
-/** Fired with the restored ids after "Rückgängig" */
+/** Fired with the restored ids after "Undo" */
 export const ITEMS_RESTORED = "items-restored";
 
 // Deleted ids stay hidden for good, so that a slow list request that was

@@ -58,7 +58,7 @@ export function createOAuthProvider(
         "request",
         signRequest({
           clientHash: hashClientId(client.client_id),
-          clientName: client.client_name ?? "Unbekannte App",
+          clientName: client.client_name ?? "Unknown app",
           redirectUri: params.redirectUri,
           codeChallenge: params.codeChallenge,
           state: params.state,

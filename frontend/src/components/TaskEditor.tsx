@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type ItemPatch } from "@/api";
 import { isSafeLink } from "@/components/ItemLink";
+import { useT } from "@/i18n";
 import type { Item, Space } from "@/types";
 
 export type TaskChanges = Pick<ItemPatch, "title" | "link" | "spaceId">;
@@ -13,6 +14,7 @@ interface Props {
 
 /** Inline editor for a task's title, link and space. */
 export default function TaskEditor({ item, onSave, onClose }: Props) {
+  const t = useT();
   const [title, setTitle] = useState(item.title);
   const [link, setLink] = useState(item.link ?? "");
   const [spaceId, setSpaceId] = useState(item.spaceId ?? "");
@@ -33,7 +35,7 @@ export default function TaskEditor({ item, onSave, onClose }: Props) {
     const newLink = link.trim() || null;
     if (!newTitle || saving) return;
     if (newLink && newLink !== item.link && !isSafeLink(newLink)) {
-      setError("Der Link muss mit https://, http:// oder obsidian:// beginnen");
+      setError(t.tasks.linkInvalid);
       return;
     }
 
@@ -54,7 +56,7 @@ export default function TaskEditor({ item, onSave, onClose }: Props) {
       await onSave(changes);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Speichern fehlgeschlagen");
+      setError(err instanceof Error ? err.message : t.common.saveFailed);
       setSaving(false);
     }
   }
@@ -74,7 +76,7 @@ export default function TaskEditor({ item, onSave, onClose }: Props) {
         value={title}
         maxLength={2000}
         onChange={(e) => setTitle(e.target.value)}
-        aria-label="Titel"
+        aria-label={t.common.title}
       />
       <input
         className="inline-edit-input"
@@ -83,9 +85,9 @@ export default function TaskEditor({ item, onSave, onClose }: Props) {
         inputMode="url"
         autoComplete="off"
         spellCheck={false}
-        placeholder="Link (optional), z. B. https://…"
+        placeholder={t.tasks.linkPlaceholder}
         onChange={(e) => setLink(e.target.value)}
-        aria-label="Link (optional)"
+        aria-label={t.tasks.linkLabel}
       />
       {spaces.length > 0 && (
         <select
@@ -97,7 +99,7 @@ export default function TaskEditor({ item, onSave, onClose }: Props) {
           }
           value={spaceId}
           onChange={(e) => setSpaceId(e.target.value)}
-          aria-label="Space"
+          aria-label={t.tasks.space}
         >
           {spaces.map((s) => (
             <option key={s.id} value={s.id}>
@@ -113,14 +115,14 @@ export default function TaskEditor({ item, onSave, onClose }: Props) {
       )}
       <div className="note-edit-actions">
         <button type="button" className="btn btn-ghost" onClick={onClose}>
-          Abbrechen
+          {t.common.cancel}
         </button>
         <button
           type="submit"
           className="btn btn-small"
           disabled={!title.trim() || saving}
         >
-          Speichern
+          {t.common.save}
         </button>
       </div>
     </form>

@@ -45,7 +45,7 @@ export function mountMcp(app: Express, allowedOrigins: string[]): void {
   const appUrl = new URL("/", env.FRONTEND_URL);
   if (appUrl.protocol !== "https:" && !LOCAL_HOSTS.has(appUrl.hostname)) {
     // OAuth sends tokens over the wire, so the SDK refuses plain HTTP
-    console.warn("MCP-Server deaktiviert: FRONTEND_URL braucht HTTPS.");
+    console.warn("MCP server disabled: FRONTEND_URL needs HTTPS.");
     return;
   }
   const mcpUrl = new URL("/mcp", appUrl);

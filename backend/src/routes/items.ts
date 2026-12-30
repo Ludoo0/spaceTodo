@@ -1,6 +1,7 @@
-import { type Response, Router } from "express";
+import { type Request, type Response, Router } from "express";
 import { Op, type WhereOptions } from "sequelize";
 import { Item, sequelize } from "@/config/db.ts";
+import { requestMessages } from "@/i18n.ts";
 import { requireAuth } from "@/middleware/requireAuth";
 import {
   containsText,
@@ -123,9 +124,11 @@ router.get("/search", async (req, res) => {
   });
 });
 
-function sendServiceError(res: Response, err: unknown) {
+function sendServiceError(req: Request, res: Response, err: unknown) {
   if (err instanceof ServiceError) {
-    return res.status(err.status).json({ error: err.message });
+    return res
+      .status(err.status)
+      .json({ error: requestMessages(req).errors[err.key] });
   }
   throw err;
 }
@@ -140,7 +143,7 @@ router.post("/", async (req, res) => {
   try {
     res.status(201).json(await createItem(userId, parsed.data));
   } catch (err) {
-    return sendServiceError(res, err);
+    return sendServiceError(req, res, err);
   }
 });
 
@@ -149,7 +152,9 @@ router.patch("/:id", async (req, res) => {
   if (!userId) return res.status(401).json({ error: "unauthenticated" });
 
   if (!(await loadOwnedItem(userId, req.params.id))) {
-    return res.status(404).json({ error: "Eintrag nicht gefunden" });
+    return res
+      .status(404)
+      .json({ error: requestMessages(req).errors.itemNotFound });
   }
   const parsed = updateItemSchema.safeParse(req.body);
   if (!parsed.success) return returnValidationError(res, parsed.error);
@@ -158,7 +163,7 @@ router.patch("/:id", async (req, res) => {
     const { item } = await updateItem(userId, req.params.id, parsed.data);
     res.json(item);
   } catch (err) {
-    return sendServiceError(res, err);
+    return sendServiceError(req, res, err);
   }
 });
 
@@ -170,7 +175,7 @@ router.delete("/:id", async (req, res) => {
     await deleteItem(userId, req.params.id);
     res.status(204).end();
   } catch (err) {
-    return sendServiceError(res, err);
+    return sendServiceError(req, res, err);
   }
 });
 

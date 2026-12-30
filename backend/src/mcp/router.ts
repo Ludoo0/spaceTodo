@@ -59,7 +59,12 @@ export function createMcpRouter(options: {
       legacyHeaders: false,
       keyGenerator: (req) => req.auth?.clientId ?? req.ip ?? "anonymous",
       handler: (_req, res) =>
-        jsonRpcError(res, 429, -32000, "Zu viele Anfragen. Bitte kurz warten."),
+        jsonRpcError(
+          res,
+          429,
+          -32000,
+          "Too many requests. Please wait a moment.",
+        ),
     }),
   );
 
@@ -86,7 +91,7 @@ export function createMcpRouter(options: {
       await server.connect(transport);
       await transport.handleRequest(req, res, req.body);
     } catch (err) {
-      console.error("MCP-Anfrage fehlgeschlagen:", err);
+      console.error("MCP request failed:", err);
       if (!res.headersSent) {
         jsonRpcError(res, 500, -32603, "Internal server error");
       }

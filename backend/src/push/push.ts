@@ -2,6 +2,7 @@ import { QueryTypes } from "sequelize";
 import { sendNotification, setVapidDetails, WebPushError } from "web-push";
 import { Item, PushSubscription, sequelize, User } from "@/config/db.ts";
 import { env } from "@/config/env";
+import { messages } from "@/i18n.ts";
 
 export interface PushPayload {
   title: string;
@@ -52,7 +53,7 @@ export async function sendToUser(
         ) {
           await sub.destroy();
         } else {
-          console.error("Push fehlgeschlagen:", err);
+          console.error("Push failed:", err);
         }
       }
     }),
@@ -163,12 +164,10 @@ async function sendReviewReminders() {
     const inboxCount = await Item.count({
       where: { ownerId: user.id, kind: "inbox" },
     });
+    const text = messages[user.language].push;
     await sendToUser(user.id, {
-      title: "Zeit für die Rückschau",
-      body:
-        inboxCount === 0
-          ? "Dein Eingang ist leer. Ein kurzer Blick über deine Spaces genügt."
-          : `${inboxCount} ${inboxCount === 1 ? "Eintrag wartet" : "Einträge warten"} im Eingang.`,
+      title: text.reviewTitle,
+      body: text.reviewInbox(inboxCount),
       url: "/review",
       tag: "review",
     });
@@ -178,7 +177,7 @@ async function sendReviewReminders() {
 /** Checks every minute for reminders that are due. */
 export function startPushScheduler() {
   if (!pushEnabled) {
-    console.log("Web Push deaktiviert (VAPID-Schlüssel fehlen)");
+    console.log("Web Push disabled (VAPID keys are missing)");
     return;
   }
   let running = false;
@@ -189,7 +188,7 @@ export function startPushScheduler() {
       await sendDueReminders();
       await sendReviewReminders();
     } catch (err) {
-      console.error("Fehler im Push-Scheduler:", err);
+      console.error("Push scheduler failed:", err);
     } finally {
       running = false;
     }

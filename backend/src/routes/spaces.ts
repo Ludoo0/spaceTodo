@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { v4 as uuidv4 } from "uuid";
 import { Space } from "@/config/db.ts";
+import { requestMessages } from "@/i18n.ts";
 import { requireAuth } from "@/middleware/requireAuth";
 import {
   createSpaceSchema,
@@ -53,7 +54,11 @@ router.patch("/:id", async (req, res) => {
   if (!userId) return res.status(401).json({ error: "unauthenticated" });
 
   const space = await loadOwnedSpace(userId, req.params.id);
-  if (!space) return res.status(404).json({ error: "Space nicht gefunden" });
+  if (!space) {
+    return res
+      .status(404)
+      .json({ error: requestMessages(req).errors.spaceNotFound });
+  }
 
   const parsed = updateSpaceSchema.safeParse(req.body);
   if (!parsed.success) return returnValidationError(res, parsed.error);
@@ -73,7 +78,11 @@ router.delete("/:id", async (req, res) => {
   if (!userId) return res.status(401).json({ error: "unauthenticated" });
 
   const space = await loadOwnedSpace(userId, req.params.id);
-  if (!space) return res.status(404).json({ error: "Space nicht gefunden" });
+  if (!space) {
+    return res
+      .status(404)
+      .json({ error: requestMessages(req).errors.spaceNotFound });
+  }
   await space.destroy();
   res.status(204).end();
 });

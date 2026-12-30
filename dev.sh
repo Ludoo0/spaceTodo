@@ -19,19 +19,19 @@ case "${1:-start}" in
     ;;
   reset)
     "${COMPOSE[@]}" down -v
-    echo "Lokale Testdaten gelöscht."
+    echo "Local test data deleted."
     exit 0
     ;;
   start) ;;
   *)
-    echo "Benutzung: ./dev.sh [start|stop|reset]" >&2
+    echo "Usage: ./dev.sh [start|stop|reset]" >&2
     exit 1
     ;;
 esac
 
 export PATH="$HOME/.bun/bin:$PATH"
-command -v bun >/dev/null || { echo "bun fehlt: https://bun.com" >&2; exit 1; }
-command -v docker >/dev/null || { echo "docker fehlt" >&2; exit 1; }
+command -v bun >/dev/null || { echo "bun is missing: https://bun.com" >&2; exit 1; }
+command -v docker >/dev/null || { echo "docker is missing" >&2; exit 1; }
 
 # Install dependencies on first run
 [ -d backend/node_modules ] || (cd backend && bun install --frozen-lockfile)
@@ -39,7 +39,7 @@ command -v docker >/dev/null || { echo "docker fehlt" >&2; exit 1; }
 
 # Create the local config once, including keys for push notifications
 if [ ! -f "$ENV_FILE" ]; then
-  echo "Erzeuge $ENV_FILE ..."
+  echo "Creating $ENV_FILE ..."
   VAPID_JSON="$(cd backend && bunx web-push generate-vapid-keys --json)"
   VAPID_PUBLIC="$(echo "$VAPID_JSON" | sed -E 's/.*"publicKey":"([^"]+)".*/\1/')"
   VAPID_PRIVATE="$(echo "$VAPID_JSON" | sed -E 's/.*"privateKey":"([^"]+)".*/\1/')"
@@ -75,12 +75,12 @@ trap 'kill 0' EXIT
 
 cat <<'EOF'
 
-  SpaceTodo läuft lokal:  http://localhost:5173
+  SpaceTodo is running:  http://localhost:5173
 
-  Anmelden: auf der Login-Seite einen beliebigen Namen eintragen
-  (z. B. "ludo") und "Sign-in" klicken. Gleicher Name = gleicher Account.
+  To sign in, enter any name on the login page (e.g. "alex") and click
+  "Sign-in". The same name always gets the same account.
 
-  Beenden mit Strg+C. Daten bleiben erhalten (löschen: ./dev.sh reset).
+  Stop with Ctrl+C. Your data is kept (delete it with ./dev.sh reset).
 
 EOF
 

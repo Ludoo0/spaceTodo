@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api";
+import { useT } from "@/i18n";
 import type { Item } from "@/types";
 
 export default function Capture() {
+  const t = useT();
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +23,7 @@ export default function Capture() {
       setCaptured((prev) => [item, ...prev]);
       setDraft("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Speichern fehlgeschlagen");
+      setError(err instanceof Error ? err.message : t.common.saveFailed);
     } finally {
       setSaving(false);
       inputRef.current?.focus();
@@ -31,8 +33,8 @@ export default function Capture() {
   return (
     <div className="page capture-page">
       <header className="page-header">
-        <p className="eyebrow-plain">Erfassen</p>
-        <h1>Raus aus dem Kopf</h1>
+        <p className="eyebrow-plain">{t.capture.eyebrow}</p>
+        <h1>{t.capture.title}</h1>
       </header>
 
       <form className="capture-form" onSubmit={submit}>
@@ -43,8 +45,8 @@ export default function Capture() {
           autoFocus
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Gedanke, Aufgabe, Idee …"
-          aria-label="Neuer Eintrag"
+          placeholder={t.capture.placeholder}
+          aria-label={t.capture.label}
           enterKeyHint="send"
           autoComplete="off"
         />
@@ -53,14 +55,14 @@ export default function Capture() {
           className="btn btn-primary capture-submit"
           disabled={saving || !draft.trim()}
         >
-          {saving ? "…" : "Erfassen"}
+          {saving ? "…" : t.capture.submit}
         </button>
       </form>
       {error && <p className="form-error">{error}</p>}
 
       {captured.length > 0 && (
         <section className="capture-recent">
-          <h2 className="section-title">Gerade erfasst</h2>
+          <h2 className="section-title">{t.capture.recent}</h2>
           <ul className="capture-recent-list">
             {captured.map((item) => (
               <li key={item.id}>
@@ -75,7 +77,7 @@ export default function Capture() {
       )}
 
       <Link to="/inbox" className="capture-inbox-link">
-        Zum Eingang →
+        {t.capture.toInbox}
       </Link>
     </div>
   );

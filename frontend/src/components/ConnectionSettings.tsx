@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/api";
+import { getLocale, getT, useT } from "@/i18n";
 import type { McpConnection } from "@/types";
-import { SCOPE_LABEL } from "@/types";
 
-function formatDate(value: string | null, fallback: string): string {
-  if (!value) return fallback;
-  return new Date(value).toLocaleDateString("de-DE", {
+function formatDate(value: string): string {
+  return new Date(value).toLocaleDateString(getLocale(), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -13,6 +12,7 @@ function formatDate(value: string | null, fallback: string): string {
 }
 
 function Snippet({ title, text }: { title: string; text: string }) {
+  const t = useT().connections;
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -34,7 +34,7 @@ function Snippet({ title, text }: { title: string; text: string }) {
           className="btn btn-ghost btn-small"
           onClick={copy}
         >
-          {copied ? "Kopiert ✓" : "Kopieren"}
+          {copied ? t.copied : t.copy}
         </button>
       </div>
       <pre>
@@ -46,6 +46,7 @@ function Snippet({ title, text }: { title: string; text: string }) {
 
 /** AI assistants that are signed in to the MCP server. */
 export default function ConnectionSettings() {
+  const t = useT();
   const [connections, setConnections] = useState<McpConnection[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,18 +57,14 @@ export default function ConnectionSettings() {
       .list()
       .then(setConnections)
       .catch((err) =>
-        setError(err instanceof Error ? err.message : "Laden fehlgeschlagen"),
+        setError(err instanceof Error ? err.message : getT().common.loadFailed),
       );
   }, []);
 
   useEffect(load, [load]);
 
   async function remove(connection: McpConnection) {
-    if (
-      !window.confirm(
-        `„${connection.name}“ trennen? Der Assistent verliert sofort den Zugriff und muss sich neu anmelden.`,
-      )
-    ) {
+    if (!window.confirm(t.connections.confirmDisconnect(connection.name))) {
       return;
     }
     setError(null);
@@ -75,32 +72,29 @@ export default function ConnectionSettings() {
       await api.connections.remove(connection.id);
       load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Trennen fehlgeschlagen");
+      setError(
+        err instanceof Error ? err.message : t.connections.disconnectFailed,
+      );
     }
   }
 
   return (
     <section id="mcp" className="settings-section">
-      <h2 className="section-title">KI-Assistenten (MCP)</h2>
-      <p className="settings-hint">
-        Ein KI-Assistent wie Claude kann deine Spaces und Einträge lesen und,
-        wenn du es erlaubst, Aufgaben anlegen, abhaken und die Inbox sortieren.
-        Füge den Server im Assistenten hinzu und melde dich dort an. In Claude
-        Code geht das mit <strong>/mcp</strong>.
-      </p>
+      <h2 className="section-title">{t.connections.title}</h2>
+      <p className="settings-hint">{t.connections.hint}</p>
 
       <Snippet
         title="Claude Code"
         text={`claude mcp add --transport http --scope user spacetodo ${mcpUrl}`}
       />
-      <Snippet title="Andere MCP-Clients (Streamable HTTP)" text={mcpUrl} />
+      <Snippet title={t.connections.otherClients} text={mcpUrl} />
 
       {error && <p className="form-error">{error}</p>}
 
       {connections === null ? (
-        !error && <p className="empty-hint">wird geladen …</p>
+        !error && <p className="empty-hint">{t.common.loading}</p>
       ) : connections.length === 0 ? (
-        <p className="settings-hint">Noch kein Assistent verbunden.</p>
+        <p className="settings-hint">{t.connections.none}</p>
       ) : (
         <ul className="mcp-list">
           {connections.map((connection) => (
@@ -111,12 +105,14 @@ export default function ConnectionSettings() {
                   <span
                     className={`mcp-badge${connection.scope === "read" ? " read" : ""}`}
                   >
-                    {SCOPE_LABEL[connection.scope]}
+                    {t.scopes[connection.scope]}
                   </span>
                 </span>
                 <span className="mcp-meta">
-                  verbunden seit {formatDate(connection.createdAt, "")} ·
-                  zuletzt benutzt {formatDate(connection.lastUsedAt, "nie")}
+                  {t.connections.meta(
+                    formatDate(connection.createdAt),
+                    connection.lastUsedAt && formatDate(connection.lastUsedAt),
+                  )}
                 </span>
               </div>
               <button
@@ -124,7 +120,7 @@ export default function ConnectionSettings() {
                 className="btn btn-ghost btn-small btn-danger-text"
                 onClick={() => remove(connection)}
               >
-                Trennen
+                {t.connections.disconnect}
               </button>
             </li>
           ))}

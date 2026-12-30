@@ -1,11 +1,7 @@
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { addDays, localDateString, nextMonday } from "@/lib/dates";
-import {
-  FIXED_LABELS,
-  MAX_INTERVAL,
-  parseInterval,
-  UNIT_LABELS,
-} from "@/lib/recurrence";
+import { MAX_INTERVAL, parseInterval } from "@/lib/recurrence";
 import type { FixedRecurrence, Recurrence, RecurrenceUnit } from "@/types";
 
 interface DueFieldsProps {
@@ -18,11 +14,12 @@ interface DueFieldsProps {
 
 /** Presets + date + optional time inputs (controlled, no save button). */
 export function DueFields({ date, time, onChange, onPreset }: DueFieldsProps) {
+  const t = useT();
   const today = localDateString();
   const presets = [
-    { label: "Heute", value: today },
-    { label: "Morgen", value: addDays(today, 1) },
-    { label: "Nächste Woche", value: nextMonday(today) },
+    { label: t.due.presetToday, value: today },
+    { label: t.due.presetTomorrow, value: addDays(today, 1) },
+    { label: t.due.presetNextWeek, value: nextMonday(today) },
   ];
 
   return (
@@ -47,7 +44,7 @@ export function DueFields({ date, time, onChange, onPreset }: DueFieldsProps) {
           className="due-input"
           value={date}
           onChange={(e) => onChange(e.target.value, e.target.value ? time : "")}
-          aria-label="Datum"
+          aria-label={t.due.date}
         />
         <input
           type="time"
@@ -55,7 +52,7 @@ export function DueFields({ date, time, onChange, onPreset }: DueFieldsProps) {
           value={time}
           disabled={!date}
           onChange={(e) => onChange(date, e.target.value)}
-          aria-label="Uhrzeit (optional)"
+          aria-label={t.due.time}
         />
       </div>
     </div>
@@ -82,6 +79,7 @@ export default function DueEditor({
   onSave,
   onClose,
 }: DueEditorProps) {
+  const t = useT();
   const [date, setDate] = useState(dueDate ?? "");
   const [time, setTime] = useState(dueTime ?? "");
   const interval = parseInterval(recurrence);
@@ -94,9 +92,9 @@ export default function DueEditor({
   const n = Number(count);
   const countValid = Number.isInteger(n) && n >= 1 && n <= MAX_INTERVAL;
 
-  function save(d: string, t: string) {
+  function save(d: string, newTime: string) {
     const rule: Recurrence | "" = repeat === "custom" ? `${n}-${unit}` : repeat;
-    onSave(d || null, d && t ? t : null, d && rule ? rule : null);
+    onSave(d || null, d && newTime ? newTime : null, d && rule ? rule : null);
     onClose();
   }
 
@@ -114,9 +112,9 @@ export default function DueEditor({
       <DueFields
         date={date}
         time={time}
-        onChange={(d, t) => {
+        onChange={(d, newTime) => {
           setDate(d);
-          setTime(t);
+          setTime(newTime);
         }}
         // An unfinished interval must be corrected before anything is saved
         onPreset={(d) =>
@@ -129,19 +127,19 @@ export default function DueEditor({
           value={repeat}
           disabled={!date}
           onChange={(e) => setRepeat(e.target.value as typeof repeat)}
-          aria-label="Wiederholen"
+          aria-label={t.repeat.label}
         >
-          <option value="">Nicht wiederholen</option>
-          {Object.entries(FIXED_LABELS).map(([value, label]) => (
+          <option value="">{t.repeat.never}</option>
+          {Object.entries(t.repeat.fixed).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
             </option>
           ))}
-          <option value="custom">Individuell …</option>
+          <option value="custom">{t.repeat.custom}</option>
         </select>
         {repeat === "custom" && (
           <div className="due-interval">
-            <span>Alle</span>
+            <span>{t.repeat.every}</span>
             <input
               type="number"
               className="due-input due-interval-count"
@@ -152,16 +150,16 @@ export default function DueEditor({
               required
               disabled={!date}
               onChange={(e) => setCount(e.target.value)}
-              aria-label="Abstand"
+              aria-label={t.repeat.interval}
             />
             <select
               className="due-input"
               value={unit}
               disabled={!date}
               onChange={(e) => setUnit(e.target.value as RecurrenceUnit)}
-              aria-label="Einheit"
+              aria-label={t.repeat.unit}
             >
-              {Object.entries(UNIT_LABELS).map(([value, label]) => (
+              {Object.entries(t.repeat.units(n)).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
                 </option>
@@ -177,14 +175,14 @@ export default function DueEditor({
             className="btn btn-ghost btn-danger-text"
             onClick={() => save("", "")}
           >
-            Entfernen
+            {t.common.remove}
           </button>
         )}
         <button type="button" className="btn btn-ghost" onClick={onClose}>
-          Abbrechen
+          {t.common.cancel}
         </button>
         <button type="submit" className="btn btn-small">
-          Speichern
+          {t.common.save}
         </button>
       </div>
     </form>

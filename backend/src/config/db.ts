@@ -1,6 +1,7 @@
 import pg from "pg";
 import { DataTypes, Model, Sequelize } from "sequelize";
 import { env } from "@/config/env";
+import { LANGUAGES, type Language } from "@/i18n.ts";
 import { RECURRENCE_PATTERN, type Recurrence } from "@/services/recurrence.ts";
 
 export const sequelize = new Sequelize(env.DATABASE_URL, {
@@ -20,6 +21,7 @@ export class User extends Model {
   declare reviewDay: number;
   declare reviewTime: string;
   declare timezone: string;
+  declare language: Language;
   declare lastReviewAt: Date | null;
   declare lastReviewReminderFor: string | null;
   declare createdAt: Date;
@@ -62,6 +64,15 @@ User.init(
       type: DataTypes.STRING,
       allowNull: false,
       defaultValue: "Europe/Berlin",
+    },
+    // Language of the interface and of push notifications. New users start with
+    // the language of their browser (see routes/auth.ts); the default is only
+    // for accounts from the time when the app was German only.
+    language: {
+      type: DataTypes.STRING(5),
+      allowNull: false,
+      defaultValue: "de",
+      validate: { isIn: [LANGUAGES as unknown as string[]] },
     },
     lastReviewAt: {
       type: DataTypes.DATE,

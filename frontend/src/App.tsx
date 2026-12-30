@@ -6,6 +6,7 @@ import Logo from "@/components/Logo";
 import QuickCapture from "@/components/QuickCapture";
 import Sidebar from "@/components/Sidebar";
 import UndoToast from "@/components/UndoToast";
+import { setLanguage, useT } from "@/i18n";
 import Capture from "@/pages/Capture";
 import Connect from "@/pages/Connect";
 import Home from "@/pages/Home";
@@ -19,6 +20,7 @@ import type { User } from "@/types";
 const HIDE_QUICK_CAPTURE = new Set(["/capture", "/review", "/search"]);
 
 export default function App() {
+  const t = useT();
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
@@ -26,12 +28,15 @@ export default function App() {
   useEffect(() => {
     api
       .me()
-      .then(setUser)
+      .then((me) => {
+        setLanguage(me.language);
+        setUser(me);
+      })
       .catch(() => setUser(null));
   }, []);
 
   if (user === undefined) {
-    return <div className="boot-screen">wird geladen …</div>;
+    return <div className="boot-screen">{t.common.loading}</div>;
   }
 
   if (user === null) {
@@ -39,12 +44,9 @@ export default function App() {
       <div className="login-screen">
         <div className="login-card">
           <Logo size={44} className="login-logo" />
-          <p>
-            Alles festhalten, einmal pro Woche sortieren, den Rest vergessen
-            dürfen.
-          </p>
+          <p>{t.login.claim}</p>
           <a className="btn btn-primary btn-block" href={loginUrl()}>
-            Anmelden
+            {t.login.signIn}
           </a>
         </div>
       </div>
@@ -59,7 +61,7 @@ export default function App() {
       <button
         type="button"
         className="mobile-topbar-toggle"
-        aria-label="Menü öffnen"
+        aria-label={t.nav.openMenu}
         onClick={() => setSidebarOpen(true)}
       >
         <span className="mobile-topbar-menu">
@@ -72,7 +74,7 @@ export default function App() {
         <button
           type="button"
           className="sidebar-backdrop"
-          aria-label="Menü schließen"
+          aria-label={t.nav.closeMenu}
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -84,7 +86,7 @@ export default function App() {
       />
 
       <main className="content">
-        {/* Not on /capture and /search (own big input) and /review ("n" means Notiz there). */}
+        {/* Not on /capture and /search (own big input) and /review (has its own shortcuts). */}
         {!HIDE_QUICK_CAPTURE.has(location.pathname) && <QuickCapture />}
         <Routes>
           <Route path="/" element={<Home />} />

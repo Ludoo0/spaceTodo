@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { McpConnection } from "@/config/db.ts";
+import { requestMessages } from "@/i18n.ts";
 import { requireAuth } from "@/middleware/requireAuth";
 import { createCode, readRequest } from "@/oauth/requests";
 import {
@@ -11,9 +12,6 @@ import {
 // settings. Only reachable with a browser session, never with an MCP token.
 const router = Router();
 router.use(requireAuth);
-
-const EXPIRED =
-  "Diese Anfrage ist ungültig oder abgelaufen. Starte die Anmeldung im Assistenten neu.";
 
 router.get("/", async (req, res) => {
   const connections = await McpConnection.findAll({
@@ -34,7 +32,11 @@ router.get("/", async (req, res) => {
 // What the consent page shows
 router.get("/request", (req, res) => {
   const request = readRequest(String(req.query.request ?? ""));
-  if (!request) return res.status(400).json({ error: EXPIRED });
+  if (!request) {
+    return res
+      .status(400)
+      .json({ error: requestMessages(req).errors.requestExpired });
+  }
   const url = new URL(request.redirectUri);
   res.json({
     clientName: request.clientName,
@@ -48,7 +50,11 @@ router.post("/decision", (req, res) => {
   const parsed = decideConnectionSchema.safeParse(req.body);
   if (!parsed.success) return returnValidationError(res, parsed.error);
   const request = readRequest(parsed.data.request);
-  if (!request) return res.status(400).json({ error: EXPIRED });
+  if (!request) {
+    return res
+      .status(400)
+      .json({ error: requestMessages(req).errors.requestExpired });
+  }
 
   const url = new URL(request.redirectUri);
   if (parsed.data.allow) {
@@ -70,7 +76,9 @@ router.delete("/:id", async (req, res) => {
     where: { id: req.params.id, userId: req.session.userId as string },
   });
   if (!deleted)
-    return res.status(404).json({ error: "Verbindung nicht gefunden" });
+    return res
+      .status(404)
+      .json({ error: requestMessages(req).errors.connectionNotFound });
   res.status(204).end();
 });
 

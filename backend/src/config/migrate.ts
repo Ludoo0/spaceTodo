@@ -116,7 +116,7 @@ export async function migrateLegacyTables(): Promise<void> {
     if (hasTodo) await sequelize.query(`DROP TABLE "Todo"`, { transaction });
 
     console.log(
-      `Migration: ${todoCount} Todos und ${noteCount} Notizen nach "Item" übernommen, alte Tabellen entfernt`,
+      `Migration: moved ${todoCount} todos and ${noteCount} notes to "Item" and removed the old tables`,
     );
   });
 }

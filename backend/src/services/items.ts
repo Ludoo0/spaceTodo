@@ -2,6 +2,7 @@ import { Op, type WhereOptions } from "sequelize";
 import { v4 as uuidv4 } from "uuid";
 import type { z } from "zod";
 import { Item, type ItemKind, Space, sequelize, User } from "@/config/db.ts";
+import { type ErrorKey, messages } from "@/i18n.ts";
 import {
   localDate,
   nextDueDate,
@@ -12,13 +13,16 @@ import type { createItemSchema } from "@/validation/schemas.ts";
 // Item logic shared by the REST routes and the MCP server, so both paths
 // apply the same rules (ownership, inbox has no space, due time needs a date).
 
-/** An expected failure with an HTTP status and a user-facing message. */
+/**
+ * An expected failure with an HTTP status. The key selects the translated
+ * message for the app; `message` itself is English (used by the MCP server).
+ */
 export class ServiceError extends Error {
   constructor(
     readonly status: number,
-    message: string,
+    readonly key: ErrorKey,
   ) {
-    super(message);
+    super(messages.en.errors[key]);
   }
 }
 
@@ -78,9 +82,9 @@ export async function createItem(
 
   let spaceId: string | null = null;
   if (kind !== "inbox") {
-    if (!input.spaceId) throw new ServiceError(400, "Space fehlt");
+    if (!input.spaceId) throw new ServiceError(400, "spaceMissing");
     const space = await loadOwnedSpace(userId, input.spaceId);
-    if (!space) throw new ServiceError(404, "Space nicht gefunden");
+    if (!space) throw new ServiceError(404, "spaceNotFound");
     spaceId = space.id;
   }
 
@@ -111,7 +115,7 @@ export async function updateItem(
   input: UpdateItemInput,
 ): Promise<{ item: Item; next: Item | null }> {
   const item = await loadOwnedItem(userId, itemId);
-  if (!item) throw new ServiceError(404, "Eintrag nicht gefunden");
+  if (!item) throw new ServiceError(404, "itemNotFound");
   const { title, body, done, priority, position } = input;
 
   const kind = input.kind ?? item.kind;
@@ -120,10 +124,10 @@ export async function updateItem(
   if (kind === "inbox") {
     spaceId = null;
   } else {
-    if (!spaceId) throw new ServiceError(400, "Space fehlt");
+    if (!spaceId) throw new ServiceError(400, "spaceMissing");
     if (spaceId !== item.spaceId) {
       const space = await loadOwnedSpace(userId, spaceId);
-      if (!space) throw new ServiceError(404, "Space nicht gefunden");
+      if (!space) throw new ServiceError(404, "spaceNotFound");
     }
   }
 
@@ -201,7 +205,7 @@ export async function updateItem(
 
 export async function deleteItem(userId: string, itemId: string) {
   const item = await loadOwnedItem(userId, itemId);
-  if (!item) throw new ServiceError(404, "Eintrag nicht gefunden");
+  if (!item) throw new ServiceError(404, "itemNotFound");
   await item.destroy();
   return item;
 }

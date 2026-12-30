@@ -1,4 +1,6 @@
+import type { Request } from "express";
 import rateLimit from "express-rate-limit";
+import { requestMessages } from "@/i18n.ts";
 
 // General API limiter. Keyed by logged-in user where possible (falls back to IP
 // for unauthenticated requests) so one heavy user can't starve others behind
@@ -10,9 +12,9 @@ export const apiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => req.session?.userId || req.ip || "anonymous",
-  message: {
-    error: "Zu viele Anfragen. Bitte kurz warten und erneut versuchen.",
-  },
+  message: (req: Request) => ({
+    error: requestMessages(req).errors.tooManyRequests,
+  }),
 });
 
 // Stricter limiter for the OIDC login/callback endpoints to slow down
@@ -22,7 +24,7 @@ export const authLimiter = rateLimit({
   limit: 30,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    error: "Zu viele Login-Versuche. Bitte kurz warten und erneut versuchen.",
-  },
+  message: (req: Request) => ({
+    error: requestMessages(req).errors.tooManyLogins,
+  }),
 });

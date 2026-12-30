@@ -1,14 +1,12 @@
 import { useState } from "react";
+import { useT } from "@/i18n";
 import { readTheme, setTheme, type ThemeChoice } from "@/lib/theme";
 
-const OPTIONS: { value: ThemeChoice; label: string }[] = [
-  { value: "system", label: "Wie System" },
-  { value: "light", label: "Hell" },
-  { value: "dark", label: "Dunkel" },
-];
+const OPTIONS: ThemeChoice[] = ["system", "light", "dark"];
 
 /** Light / dark / follow the system, stored per device. */
 export default function ThemeSettings() {
+  const t = useT();
   const [choice, setChoice] = useState<ThemeChoice>(readTheme);
 
   function pick(value: ThemeChoice) {
@@ -18,19 +16,19 @@ export default function ThemeSettings() {
 
   return (
     <section className="settings-section">
-      <h2 className="section-title">Darstellung</h2>
-      <p className="settings-hint">Gilt für dieses Gerät.</p>
+      <h2 className="section-title">{t.theme.title}</h2>
+      <p className="settings-hint">{t.theme.hint}</p>
       <fieldset className="theme-switch">
-        <legend className="visually-hidden">Farbschema</legend>
-        {OPTIONS.map((o) => (
+        <legend className="visually-hidden">{t.theme.legend}</legend>
+        {OPTIONS.map((value) => (
           <button
-            key={o.value}
+            key={value}
             type="button"
-            className={`theme-option${choice === o.value ? " active" : ""}`}
-            aria-pressed={choice === o.value}
-            onClick={() => pick(o.value)}
+            className={`theme-option${choice === value ? " active" : ""}`}
+            aria-pressed={choice === value}
+            onClick={() => pick(value)}
           >
-            {o.label}
+            {t.theme[value]}
           </button>
         ))}
       </fieldset>

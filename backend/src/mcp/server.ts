@@ -21,7 +21,7 @@ export { addDays, localDate };
 const INSTRUCTIONS = `SpaceTodo is the user's personal task and notes app.
 
 Data model:
-- Spaces are areas of life or projects (e.g. "Schule", "Training"). Each item belongs to one space, except inbox items.
+- Spaces are areas of life or projects (e.g. "Work", "Family"). Each item belongs to one space, except inbox items.
 - Every entry is an item with a kind:
   - "inbox": quickly captured, not sorted yet, has no space. Sort it by changing kind and space with update_item, or delete it.
   - "task": a concrete to-do. Mark it done with update_item(done: true) instead of deleting it.
@@ -45,6 +45,9 @@ const kindSchema = z.enum(["inbox", "task", "someday", "note"]);
 
 // ---------- helpers ----------
 
+/** An expected failure that the assistant can react to. */
+class ToolError extends Error {}
+
 function ok(data: unknown): CallToolResult {
   return {
     content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
@@ -60,9 +63,11 @@ async function run(fn: () => Promise<CallToolResult>): Promise<CallToolResult> {
   try {
     return await fn();
   } catch (err) {
-    if (err instanceof ServiceError) return fail(err.message);
-    console.error("MCP-Werkzeug fehlgeschlagen:", err);
-    return fail("Interner Fehler im SpaceTodo-Server.");
+    if (err instanceof ServiceError || err instanceof ToolError) {
+      return fail(err.message);
+    }
+    console.error("MCP tool failed:", err);
+    return fail("Internal error in the SpaceTodo server.");
   }
 }
 
@@ -105,17 +110,13 @@ async function resolveSpace(userId: string, ref: string): Promise<Space> {
     (s) => s.name.trim().toLocaleLowerCase("de-DE") === wanted,
   );
   if (byName.length === 1 && byName[0]) return byName[0];
-  const names = spaces.map((s) => `"${s.name}"`).join(", ") || "keine";
+  const names = spaces.map((s) => `"${s.name}"`).join(", ") || "none";
   if (byName.length > 1) {
-    throw new ServiceError(
-      400,
-      `Mehrere Spaces heißen "${ref}". Bitte die id angeben (list_spaces).`,
+    throw new ToolError(
+      `Several spaces are called "${ref}". Please pass the id (list_spaces).`,
     );
   }
-  throw new ServiceError(
-    404,
-    `Space "${ref}" nicht gefunden. Vorhandene Spaces: ${names}`,
-  );
+  throw new ToolError(`Space "${ref}" not found. Existing spaces: ${names}`);
 }
 
 async function userTimeZone(userId: string): Promise<string> {
@@ -147,7 +148,7 @@ export function createMcpServer(auth: {
   server.registerTool(
     "overview",
     {
-      title: "Überblick",
+      title: "Overview",
       description:
         "Today's date and weekday in the user's time zone, the unsorted inbox, overdue tasks, tasks due in the next 7 days, open starred tasks and open tasks untouched for over 30 days. Good first call.",
       inputSchema: {},
@@ -208,7 +209,7 @@ export function createMcpServer(auth: {
   server.registerTool(
     "list_spaces",
     {
-      title: "Spaces auflisten",
+      title: "List spaces",
       description:
         "All spaces of the user with the number of open tasks, starred open tasks, someday items and notes.",
       inputSchema: {},
@@ -247,7 +248,7 @@ export function createMcpServer(auth: {
   server.registerTool(
     "list_items",
     {
-      title: "Einträge suchen",
+      title: "Search items",
       description:
         "List or search items. Without filters it returns open tasks of all spaces. Long bodies are shortened; use get_item for the full text.",
       inputSchema: {
@@ -331,7 +332,7 @@ export function createMcpServer(auth: {
   server.registerTool(
     "get_item",
     {
-      title: "Eintrag lesen",
+      title: "Read item",
       description: "One item with its full body text.",
       inputSchema: { id: z.string().describe("Item id") },
       annotations: { readOnlyHint: true },
@@ -342,7 +343,7 @@ export function createMcpServer(auth: {
           where: { id, ownerId: userId },
           include: withSpace,
         });
-        if (!item) return fail("Eintrag nicht gefunden");
+        if (!item) return fail("Item not found");
         return ok(formatItem(item, true));
       }),
   );
@@ -359,7 +360,7 @@ export function createMcpServer(auth: {
   server.registerTool(
     "create_item",
     {
-      title: "Eintrag anlegen",
+      title: "Create item",
       description:
         'Create an item. With a space it defaults to kind "task", without a space it goes to the inbox.',
       inputSchema: {
@@ -395,12 +396,12 @@ export function createMcpServer(auth: {
       run(async () => {
         const kind = args.kind ?? (args.space ? "task" : "inbox");
         if (kind !== "inbox" && !args.space) {
-          return fail(`Für kind "${kind}" ist ein space nötig.`);
+          return fail(`kind "${kind}" needs a space.`);
         }
         if (args.dueTime && !args.dueDate)
-          return fail("dueTime braucht ein dueDate.");
+          return fail("dueTime needs a dueDate.");
         if (args.recurrence && (!args.dueDate || kind !== "task"))
-          return fail("recurrence geht nur bei Aufgaben mit dueDate.");
+          return fail("recurrence only works for tasks with a dueDate.");
         const spaceId =
           kind !== "inbox" && args.space
             ? (await resolveSpace(userId, args.space)).id
@@ -423,7 +424,7 @@ export function createMcpServer(auth: {
   server.registerTool(
     "update_item",
     {
-      title: "Eintrag ändern",
+      title: "Update item",
       description:
         "Change an item: tick it off (done; for a recurring task this also creates the next one), star it, rename it, move it to another space or kind (e.g. sort an inbox item), set or clear the due date. Fields that are left out stay unchanged; null clears body, link, dueDate and dueTime.",
       inputSchema: {
@@ -462,7 +463,7 @@ export function createMcpServer(auth: {
           ),
         );
         if (Object.keys(changes).length === 0 && space === undefined) {
-          return fail("Keine Änderung angegeben.");
+          return fail("No change given.");
         }
         const spaceId =
           space !== undefined
@@ -482,7 +483,7 @@ export function createMcpServer(auth: {
   server.registerTool(
     "delete_item",
     {
-      title: "Eintrag löschen",
+      title: "Delete item",
       description:
         "Permanently delete an inbox item or a note (e.g. after sorting the inbox). Tasks and someday items cannot be deleted here: mark tasks done instead, the user deletes them in the app.",
       inputSchema: { id: z.string().describe("Item id") },
@@ -495,10 +496,10 @@ export function createMcpServer(auth: {
     ({ id }) =>
       run(async () => {
         const item = await loadOwnedItem(userId, id);
-        if (!item) return fail("Eintrag nicht gefunden");
+        if (!item) return fail("Item not found");
         if (item.kind !== "inbox" && item.kind !== "note") {
           return fail(
-            `Einträge vom Typ "${item.kind}" werden nicht gelöscht. Aufgaben stattdessen mit update_item(done: true) abhaken.`,
+            `Items of kind "${item.kind}" are not deleted. Tick tasks off with update_item(done: true) instead.`,
           );
         }
         await deleteItem(userId, id);
@@ -509,7 +510,7 @@ export function createMcpServer(auth: {
   server.registerTool(
     "create_space",
     {
-      title: "Space anlegen",
+      title: "Create space",
       description: "Create a new space (area of life or project).",
       inputSchema: {
         name: z.string().trim().min(1).max(100),
@@ -535,7 +536,7 @@ export function createMcpServer(auth: {
               name.toLocaleLowerCase("de-DE"),
           )
         ) {
-          return fail(`Es gibt schon einen Space "${name}".`);
+          return fail(`There is already a space called "${name}".`);
         }
         const space = await Space.create({
           id: uuidv4(),

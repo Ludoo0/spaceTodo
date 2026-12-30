@@ -1,18 +1,4 @@
-const WEEKDAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mär",
-  "Apr",
-  "Mai",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Dez",
-];
+import { getLocale, getT } from "@/i18n";
 
 function pad(n: number) {
   return String(n).padStart(2, "0");
@@ -55,7 +41,15 @@ export interface DueInfo {
   isToday: boolean;
 }
 
-/** Human label for a due date, e.g. "heute 14:00", "morgen", "Mo, 8. Dez". */
+/** "HH:MM" in the style of the locale, e.g. "14:00" or "2:00 PM". */
+function formatTime(time: string): string {
+  const [hours, minutes] = time.split(":").map(Number);
+  return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString(getLocale(), {
+    timeStyle: "short",
+  });
+}
+
+/** Human label for a due date, e.g. "today 2:00 PM", "tomorrow", "Tue, Dec 8". */
 export function dueInfo(
   dueDate: string | null,
   dueTime: string | null,
@@ -63,24 +57,23 @@ export function dueInfo(
 ): DueInfo | null {
   if (!dueDate) return null;
   const diff = daysBetween(today, dueDate);
+  const t = getT().due;
   let label: string;
-  if (diff === 0) label = "heute";
-  else if (diff === 1) label = "morgen";
-  else if (diff === -1) label = "gestern";
+  if (diff === 0) label = t.today;
+  else if (diff === 1) label = t.tomorrow;
+  else if (diff === -1) label = t.yesterday;
   else {
     const d = parseLocalDate(dueDate);
-    label = `${WEEKDAYS[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
-    if (d.getFullYear() !== parseLocalDate(today).getFullYear()) {
-      label += ` ${d.getFullYear()}`;
-    }
+    const sameYear = d.getFullYear() === parseLocalDate(today).getFullYear();
+    label = t.shortDate(d, !sameYear);
   }
-  if (dueTime) label += ` ${dueTime}`;
+  if (dueTime) label += ` ${formatTime(dueTime)}`;
   return { label, overdue: diff < 0, isToday: diff === 0 };
 }
 
-/** Long German date, e.g. "Mittwoch, 2. Dezember". */
+/** Long date, e.g. "Wednesday, December 2". */
 export function formatLongDate(d: Date): string {
-  return d.toLocaleDateString("de-DE", {
+  return d.toLocaleDateString(getLocale(), {
     weekday: "long",
     day: "numeric",
     month: "long",

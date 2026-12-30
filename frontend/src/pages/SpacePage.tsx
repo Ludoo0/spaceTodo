@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { api } from "@/api";
 import NoteList from "@/components/NoteList";
 import TodoList from "@/components/TodoList";
+import { useT } from "@/i18n";
 import {
   ITEMS_CHANGED,
   SPACES_CHANGED,
@@ -11,9 +12,9 @@ import {
 import type { Item, Space } from "@/types";
 
 const TABS = [
-  { key: "tasks", kind: "task", label: "Aufgaben" },
-  { key: "someday", kind: "someday", label: "Vielleicht" },
-  { key: "notes", kind: "note", label: "Notizen" },
+  { key: "tasks", kind: "task" },
+  { key: "someday", kind: "someday" },
+  { key: "notes", kind: "note" },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
@@ -23,6 +24,7 @@ function isTabKey(value: string | null): value is TabKey {
 }
 
 export default function SpacePage() {
+  const text = useT();
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const [space, setSpace] = useState<Space | null>(null);
@@ -81,11 +83,11 @@ export default function SpacePage() {
       style={{ "--space-color": space?.color } as React.CSSProperties}
     >
       <header className="page-header">
-        <p className="eyebrow-plain">Space</p>
+        <p className="eyebrow-plain">{text.space.eyebrow}</p>
         <h1>{space?.name || "…"}</h1>
       </header>
 
-      <div className="tabs" role="tablist" aria-label="Bereiche im Space">
+      <div className="tabs" role="tablist" aria-label={text.space.tabsLabel}>
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -95,7 +97,7 @@ export default function SpacePage() {
             className={`tab${tab === t.key ? " active" : ""}`}
             onClick={() => selectTab(t.key)}
           >
-            {t.label}
+            {text.space[t.key]}
             {counts[t.key] > 0 && (
               <span className="tab-count">{counts[t.key]}</span>
             )}
@@ -107,7 +109,7 @@ export default function SpacePage() {
         {tab === "tasks" && (
           <TodoList
             items={tasks}
-            addPlaceholder="Neue Aufgabe …"
+            addPlaceholder={text.tasks.placeholder}
             onAdd={(title) =>
               api.items.create({ title, kind: "task", spaceId: id })
             }
@@ -120,21 +122,21 @@ export default function SpacePage() {
             }
             onEdit={(t, changes) => api.items.update(t.id, changes)}
             onRemove={(t) => api.items.remove(t.id)}
-            emptyLabel="Noch keine Aufgaben in diesem Space."
+            emptyLabel={text.space.noTasks}
           />
         )}
 
         {tab === "someday" && (
           <TodoList
             items={someday}
-            addPlaceholder="Irgendwann mal …"
+            addPlaceholder={text.space.somedayPlaceholder}
             onAdd={(title) =>
               api.items.create({ title, kind: "someday", spaceId: id })
             }
             onPromote={(t) => api.items.update(t.id, { kind: "task" })}
             onEdit={(t, changes) => api.items.update(t.id, changes)}
             onRemove={(t) => api.items.remove(t.id)}
-            emptyLabel="Nichts auf der Vielleicht-Liste. Ideen für später kannst du hier parken."
+            emptyLabel={text.space.noSomeday}
           />
         )}
 
