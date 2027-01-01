@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { MCP_SCOPES, type McpScope } from "@/config/db.ts";
+import type { AccessSettings } from "@/services/access.ts";
 import { sign, unsign } from "./signed";
 
 // The way from "an assistant asks for access" to an authorization code:
@@ -39,6 +40,7 @@ export function readRequest(value: string): AuthorizationRequest | null {
 export interface CodeGrant {
   userId: string;
   scope: McpScope;
+  access: AccessSettings;
   request: AuthorizationRequest;
   expiresAt: number;
 }
@@ -50,6 +52,7 @@ const codes = new Map<string, CodeGrant>();
 export function createCode(
   userId: string,
   scope: McpScope,
+  access: AccessSettings,
   request: AuthorizationRequest,
 ): string {
   const now = Date.now();
@@ -57,7 +60,13 @@ export function createCode(
     if (grant.expiresAt <= now) codes.delete(code);
   }
   const code = randomBytes(32).toString("base64url");
-  codes.set(code, { userId, scope, request, expiresAt: now + CODE_TTL_MS });
+  codes.set(code, {
+    userId,
+    scope,
+    access,
+    request,
+    expiresAt: now + CODE_TTL_MS,
+  });
   return code;
 }
 

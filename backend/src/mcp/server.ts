@@ -5,10 +5,14 @@ import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
 import { Item, type McpScope, Space, sequelize, User } from "@/config/db.ts";
 import {
+  type Access,
+  AccessError,
+  connectionAccess,
+} from "@/services/access.ts";
+import {
   containsText,
   createItem,
   deleteItem,
-  loadOwnedItem,
   ServiceError,
   updateItem,
 } from "@/services/items.ts";
@@ -32,7 +36,9 @@ Data model:
 - dueDate is "YYYY-MM-DD", dueTime "HH:MM" in the user's time zone (dueTime needs a dueDate). Tasks with a due time trigger a push reminder.
 - recurrence ("daily", "weekdays", "weekly", "monthly", or a custom interval "<1-999>-<days|weeks|months|years>", e.g. "3-months" for every 3 months) makes a task with a dueDate repeat: ticking it off (done: true) creates the next task with the next due date and the same time. null stops it repeating.
 
-Start with "overview" to get today's date, the inbox and what is due. Spaces can be passed by id or by exact name.`;
+Start with "overview" to get today's date, the inbox and what is due. Spaces can be passed by id or by exact name.
+
+The user decides which spaces (and whether the inbox) this connection may read and change, and can change that at any time. Everything else is treated as not existing.`;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BODY_PREVIEW = 300;
@@ -56,19 +62,6 @@ function ok(data: unknown): CallToolResult {
 
 function fail(message: string): CallToolResult {
   return { content: [{ type: "text", text: message }], isError: true };
-}
-
-/** Runs a tool body and turns expected errors into tool errors. */
-async function run(fn: () => Promise<CallToolResult>): Promise<CallToolResult> {
-  try {
-    return await fn();
-  } catch (err) {
-    if (err instanceof ServiceError || err instanceof ToolError) {
-      return fail(err.message);
-    }
-    console.error("MCP tool failed:", err);
-    return fail("Internal error in the SpaceTodo server.");
-  }
 }
 
 type SpaceInfo = Pick<Space, "id" | "name">;
@@ -100,9 +93,12 @@ function formatItem(item: Item, full = false) {
 
 const withSpace = [{ association: "space", attributes: ["id", "name"] }];
 
-/** Resolves a space by id or (case-insensitive) exact name. */
-async function resolveSpace(userId: string, ref: string): Promise<Space> {
-  const spaces = await Space.findAll({ where: { ownerId: userId } });
+/**
+ * Resolves a space by id or (case-insensitive) exact name. Spaces the client
+ * may not read do not exist here, not even in the error messages.
+ */
+async function resolveSpace(access: Access, ref: string): Promise<Space> {
+  const spaces = await Space.findAll({ where: access.spaceWhere() });
   const byId = spaces.find((s) => s.id === ref);
   if (byId) return byId;
   const wanted = ref.trim().toLocaleLowerCase("de-DE");
@@ -129,10 +125,34 @@ async function userTimeZone(userId: string): Promise<string> {
 /** Creates an MCP server bound to one authenticated user (one per request). */
 export function createMcpServer(auth: {
   userId: string;
+  connectionId: string;
   scope: McpScope;
 }): McpServer {
-  const { userId } = auth;
+  const { userId, connectionId } = auth;
   const canWrite = auth.scope === "write";
+
+  /**
+   * Runs a tool body with the current rights of the connection and turns
+   * expected errors into tool errors. Every tool must load and change data
+   * only through `access`.
+   */
+  async function run(
+    fn: (access: Access) => Promise<CallToolResult>,
+  ): Promise<CallToolResult> {
+    try {
+      return await fn(await connectionAccess(userId, connectionId));
+    } catch (err) {
+      if (
+        err instanceof ServiceError ||
+        err instanceof ToolError ||
+        err instanceof AccessError
+      ) {
+        return fail(err.message);
+      }
+      console.error("MCP tool failed:", err);
+      return fail("Internal error in the SpaceTodo server.");
+    }
+  }
 
   const server = new McpServer(
     { name: "spacetodo", version },
@@ -155,7 +175,7 @@ export function createMcpServer(auth: {
       annotations: { readOnlyHint: true },
     },
     () =>
-      run(async () => {
+      run(async (access) => {
         const timeZone = await userTimeZone(userId);
         const today = localDate(timeZone);
         const inWeek = addDays(today, 7);
@@ -163,11 +183,11 @@ export function createMcpServer(auth: {
 
         const [inbox, tasks] = await Promise.all([
           Item.findAll({
-            where: { ownerId: userId, kind: "inbox" },
+            where: access.itemWhere({ kind: "inbox" }),
             order: [["createdAt", "ASC"]],
           }),
           Item.findAll({
-            where: { ownerId: userId, kind: "task", done: false },
+            where: access.itemWhere({ kind: "task", done: false }),
             include: withSpace,
             order: [
               [sequelize.literal('"Item"."dueDate" IS NULL'), "ASC"],
@@ -211,18 +231,18 @@ export function createMcpServer(auth: {
     {
       title: "List spaces",
       description:
-        "All spaces of the user with the number of open tasks, starred open tasks, someday items and notes.",
+        'All spaces this connection may see, with its access ("read" or "write") and the number of open tasks, starred open tasks, someday items and notes.',
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
     () =>
-      run(async () => {
+      run(async (access) => {
         const spaces = await Space.findAll({
-          where: { ownerId: userId },
+          where: access.spaceWhere(),
           order: [["position", "ASC"]],
         });
         const items = await Item.findAll({
-          where: { ownerId: userId, spaceId: { [Op.ne]: null } },
+          where: access.itemWhere({ spaceId: { [Op.ne]: null } }),
           attributes: ["spaceId", "kind", "done", "priority"],
         });
         return ok(
@@ -234,6 +254,7 @@ export function createMcpServer(auth: {
               name: space.name,
               icon: space.icon,
               color: space.color,
+              access: access.canWrite(space.id) ? "write" : "read",
               openTasks: open.length,
               starredOpenTasks: open.filter((i) => i.priority).length,
               doneTasks: own.filter((i) => i.kind === "task" && i.done).length,
@@ -285,12 +306,12 @@ export function createMcpServer(auth: {
       annotations: { readOnlyHint: true },
     },
     (args) =>
-      run(async () => {
-        const where: Record<string | symbol, unknown> = { ownerId: userId };
+      run(async (access) => {
+        const where: Record<string, unknown> = {};
         const kind = args.kind ?? (args.search ? undefined : "task");
         if (kind) where.kind = kind;
         if (args.space)
-          where.spaceId = (await resolveSpace(userId, args.space)).id;
+          where.spaceId = (await resolveSpace(access, args.space)).id;
         const status = args.status ?? "open";
         if (status !== "all") where.done = status === "done";
         if (args.starred !== undefined) where.priority = args.starred;
@@ -300,13 +321,12 @@ export function createMcpServer(auth: {
             ...(args.dueTo ? { [Op.lte]: args.dueTo } : {}),
           };
         }
-        if (args.search) {
-          Object.assign(where, containsText(args.search));
-        }
-
         const limit = args.limit ?? 50;
         const { rows, count } = await Item.findAndCountAll({
-          where: where as WhereOptions,
+          where: access.itemWhere(
+            where as WhereOptions,
+            ...(args.search ? [containsText(args.search)] : []),
+          ),
           include: withSpace,
           order: [
             ["done", "ASC"],
@@ -338,9 +358,9 @@ export function createMcpServer(auth: {
       annotations: { readOnlyHint: true },
     },
     ({ id }) =>
-      run(async () => {
+      run(async (access) => {
         const item = await Item.findOne({
-          where: { id, ownerId: userId },
+          where: access.itemWhere({ id }),
           include: withSpace,
         });
         if (!item) return fail("Item not found");
@@ -348,12 +368,15 @@ export function createMcpServer(auth: {
       }),
   );
 
-  if (!canWrite) return server;
-
   // ----- write tools -----
+  // Also there for read-only connections, which get a clear message from the
+  // access check instead of "unknown tool".
 
-  async function reload(id: string) {
-    const item = await Item.findOne({ where: { id }, include: withSpace });
+  async function reload(access: Access, id: string) {
+    const item = await Item.findOne({
+      where: access.itemWhere({ id }),
+      include: withSpace,
+    });
     return item ? formatItem(item, true) : null;
   }
 
@@ -393,7 +416,7 @@ export function createMcpServer(auth: {
       },
     },
     (args) =>
-      run(async () => {
+      run(async (access) => {
         const kind = args.kind ?? (args.space ? "task" : "inbox");
         if (kind !== "inbox" && !args.space) {
           return fail(`kind "${kind}" needs a space.`);
@@ -404,9 +427,9 @@ export function createMcpServer(auth: {
           return fail("recurrence only works for tasks with a dueDate.");
         const spaceId =
           kind !== "inbox" && args.space
-            ? (await resolveSpace(userId, args.space)).id
+            ? (await resolveSpace(access, args.space)).id
             : null;
-        const item = await createItem(userId, {
+        const item = await createItem(access, {
           title: args.title,
           body: args.body ?? null,
           link: args.link ?? null,
@@ -417,7 +440,7 @@ export function createMcpServer(auth: {
           recurrence: args.recurrence ?? null,
           priority: args.starred ?? false,
         });
-        return ok(await reload(item.id));
+        return ok(await reload(access, item.id));
       }),
   );
 
@@ -455,7 +478,7 @@ export function createMcpServer(auth: {
       },
     },
     (args) =>
-      run(async () => {
+      run(async (access) => {
         const { id, space, starred, ...rest } = args;
         const changes = Object.fromEntries(
           Object.entries({ ...rest, priority: starred }).filter(
@@ -467,15 +490,17 @@ export function createMcpServer(auth: {
         }
         const spaceId =
           space !== undefined
-            ? (await resolveSpace(userId, space)).id
+            ? (await resolveSpace(access, space)).id
             : undefined;
-        const { next } = await updateItem(userId, id, {
+        const { next } = await updateItem(access, id, {
           ...changes,
           ...(spaceId ? { spaceId } : {}),
         });
-        const item = await reload(id);
+        const item = await reload(access, id);
         return ok(
-          next ? { ...item, nextOccurrence: await reload(next.id) } : item,
+          next
+            ? { ...item, nextOccurrence: await reload(access, next.id) }
+            : item,
         );
       }),
   );
@@ -494,15 +519,13 @@ export function createMcpServer(auth: {
       },
     },
     ({ id }) =>
-      run(async () => {
-        const item = await loadOwnedItem(userId, id);
-        if (!item) return fail("Item not found");
-        if (item.kind !== "inbox" && item.kind !== "note") {
-          return fail(
-            `Items of kind "${item.kind}" are not deleted. Tick tasks off with update_item(done: true) instead.`,
+      run(async (access) => {
+        const item = await deleteItem(access, id, ({ kind }) => {
+          if (kind === "inbox" || kind === "note") return;
+          throw new ToolError(
+            `Items of kind "${kind}" are not deleted. Tick tasks off with update_item(done: true) instead.`,
           );
-        }
-        await deleteItem(userId, id);
+        });
         return ok({ deleted: id, title: item.title });
       }),
   );
@@ -527,24 +550,34 @@ export function createMcpServer(auth: {
       },
     },
     ({ name, color }) =>
-      run(async () => {
-        const spaces = await Space.findAll({ where: { ownerId: userId } });
-        if (
-          spaces.some(
-            (s) =>
-              s.name.toLocaleLowerCase("de-DE") ===
-              name.toLocaleLowerCase("de-DE"),
-          )
-        ) {
-          return fail(`There is already a space called "${name}".`);
-        }
-        const space = await Space.create({
-          id: uuidv4(),
-          name,
-          color: color ?? "#3E7C6B",
-          icon: "folder",
-          position: spaces.length,
-          ownerId: userId,
+      run(async (access) => {
+        const space = await sequelize.transaction(async (transaction) => {
+          const current = await access.locked(transaction);
+          current.assertCreateSpace();
+          const spaces = await Space.findAll({
+            where: current.spaceWhere(),
+            transaction,
+          });
+          if (
+            spaces.some(
+              (s) =>
+                s.name.toLocaleLowerCase("de-DE") ===
+                name.toLocaleLowerCase("de-DE"),
+            )
+          ) {
+            throw new ToolError(`There is already a space called "${name}".`);
+          }
+          return Space.create(
+            {
+              id: uuidv4(),
+              name,
+              color: color ?? "#3E7C6B",
+              icon: "folder",
+              position: spaces.length,
+              ownerId: userId,
+            },
+            { transaction },
+          );
         });
         return ok({ id: space.id, name: space.name, color: space.color });
       }),

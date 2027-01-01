@@ -126,11 +126,28 @@ export const pushUnsubscribeSchema = z.object({
   endpoint: z.string().min(1).max(2000),
 });
 
-export const decideConnectionSchema = z.object({
-  request: z.string().min(1).max(10_000),
-  allow: z.boolean(),
-  scope: z.enum(["read", "write"]).default("read"),
+const rightsSchema = z.object({ read: z.boolean(), write: z.boolean() });
+
+export const accessSchema = z.object({
+  mode: z.enum(["all", "selected"]),
+  inbox: rightsSchema,
+  spaces: z
+    .array(rightsSchema.extend({ id: z.string().min(1).max(255) }))
+    .max(1000),
 });
+
+const requestTokenSchema = z.string().min(1).max(10_000);
+
+// Allowing needs an explicit choice of the spaces; there is no default.
+export const decideConnectionSchema = z.discriminatedUnion("allow", [
+  z.object({ allow: z.literal(false), request: requestTokenSchema }),
+  z.object({
+    allow: z.literal(true),
+    request: requestTokenSchema,
+    scope: z.enum(["read", "write"]).default("read"),
+    access: accessSchema,
+  }),
+]);
 
 export const listItemsQuerySchema = z.object({
   kind: itemKindSchema.optional(),

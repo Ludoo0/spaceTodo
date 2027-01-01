@@ -59,12 +59,26 @@ export interface Settings {
 
 export type McpScope = "read" | "write";
 
+export interface AccessRights {
+  read: boolean;
+  write: boolean;
+}
+
+/** Which spaces an AI assistant may read and change */
+export interface McpAccess {
+  /** "all" includes future spaces; "selected" only those listed */
+  mode: "all" | "selected";
+  inbox: AccessRights;
+  spaces: ({ id: string } & AccessRights)[];
+}
+
 /** An AI assistant that is signed in to the MCP server */
 export interface McpConnection {
   id: string;
   /** Name the assistant gave itself, e.g. "Claude Code" */
   name: string;
   scope: McpScope;
+  access: McpAccess;
   createdAt: string;
   lastUsedAt: string | null;
 }
@@ -75,4 +89,6 @@ export interface ConnectionRequest {
   /** The most the assistant asked for */
   scope: McpScope;
   redirectTarget: string;
+  /** What the user chose the last time this assistant signed in */
+  previous: { scope: McpScope; access: McpAccess } | null;
 }

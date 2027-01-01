@@ -9,8 +9,9 @@
     "start": "bun dist/index.js",
     "dev": "bun --watch src/index.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "biome check ./src",
-    "lint:fix": "biome check ./src --fix"
+    "lint": "biome check ./src ./tests",
+    "lint:fix": "biome check ./src ./tests --fix",
+    "test": "bun test"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -32,6 +33,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.3",
+    "@types/bun": "^1.5.0",
     "@types/connect-pg-simple": "^7.0.3",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",

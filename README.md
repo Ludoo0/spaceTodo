@@ -197,7 +197,7 @@ SpaceTodo never stores passwords. On the first login it creates a local user lin
 
 ## 🤖 MCP server (AI assistants)
 
-SpaceTodo includes a [Model Context Protocol](https://modelcontextprotocol.io) server at `${FRONTEND_URL}/mcp` (Streamable HTTP). Assistants sign in with OAuth: the browser opens, you log in as usual and choose whether the assistant may only read or also change things. There are no API keys.
+SpaceTodo includes a [Model Context Protocol](https://modelcontextprotocol.io) server at `${FRONTEND_URL}/mcp` (Streamable HTTP). Assistants sign in with OAuth: the browser opens, you log in as usual and choose whether the assistant may only read or also change things, and [which spaces](#access-per-space) it gets. There are no API keys.
 
 | Tool | What it does | Access |
 | --- | --- | --- |
@@ -208,7 +208,7 @@ SpaceTodo includes a [Model Context Protocol](https://modelcontextprotocol.io) s
 | `create_item` | New task, someday item, note or inbox item, optionally with a link (web page or `obsidian://` note) | write |
 | `update_item` | Tick off, star, rename, move, sort inbox items, set due dates and repeat rules | write |
 | `delete_item` | Delete inbox items and notes (tasks are ticked off, not deleted) | write |
-| `create_space` | New space | write |
+| `create_space` | New space | write, all spaces |
 
 **Claude Code**
 
@@ -221,6 +221,19 @@ Then run `/mcp` in Claude Code, pick **spacetodo** and choose **Authenticate**.
 **Other clients** need support for MCP sign-in (OAuth with dynamic client registration). The URL is `https://spacetodo.example.com/mcp`.
 
 Connected assistants are listed under **Settings › AI assistants (MCP)**; **Disconnect** ends their access immediately.
+
+### Access per space
+
+You decide for each assistant what it can reach, on the consent page and later under **Settings › AI assistants (MCP) › Access**:
+
+<img src="docs/screenshots/mcp-access-light.png" alt="Access settings of an assistant with read and write switches for the inbox and each space" width="720">
+
+- **All spaces** covers the inbox and every space, including future ones.
+- **Only selected spaces** has a *Read* and a *Write* switch for the inbox and for each space. Writing includes reading. New spaces stay off until you turn them on, and the assistant cannot create spaces.
+
+The server checks this for every tool call, so changes apply immediately, also to assistants that are already signed in. A space without read access does not exist for the assistant: its name, items and counts are left out everywhere, and asking for it by id gives the same answer as an unknown id. Moving an item needs write access to both places.
+
+The choice belongs to your account and the assistant. It survives token renewal, and when the assistant signs in again your last choice is already filled in. An assistant that you allowed to read only stays read-only whatever the switches say; disconnect it and sign in again to change that. Connections from before this feature keep access to all spaces until you change it.
 
 Security notes: authorization code flow with PKCE, access tokens valid for one hour, refresh tokens that change on every use and expire after 90 days without use. Only SHA-256 hashes of tokens are stored, and they work only on `/mcp`, never on the REST API. Requests with a foreign `Origin` header are rejected (DNS rebinding protection), and each connection is rate-limited. The MCP server needs HTTPS (or `localhost`) and is turned off otherwise. Changing `SESSION_SECRET` means assistants have to be set up again.
 
@@ -287,6 +300,12 @@ Checks (also run in CI):
 bun run typecheck && bun run lint && bun run build
 ```
 
+The backend also has tests. They need the PostgreSQL from `docker-compose.dev.yml` (or `TEST_DATABASE_URL`) and use their own database, `spacetodo_test`:
+
+```bash
+cd backend && bun run test
+```
+
 </details>
 
 ## 🏗️ Architecture
@@ -329,6 +348,7 @@ flowchart LR
 - [x] Recurring tasks (daily, weekdays, weekly, monthly or a custom interval such as every 3 months)
 - [x] Search across spaces
 - [x] English interface
+- [x] Access per space for AI assistants
 - [ ] Voice capture
 - [ ] "Share to SpaceTodo" from other apps
 - [ ] Import / export

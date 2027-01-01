@@ -10,6 +10,7 @@ import { sequelize } from "@/config/db.ts";
 import { env } from "@/config/env";
 import {
   dropDuplicateUniqueKeys,
+  migrateConnectionAccess,
   migrateLegacyTables,
 } from "@/config/migrate.ts";
 import { ensureSessionTable } from "@/config/sessionTable.ts";
@@ -128,6 +129,7 @@ const port = env.PORT;
     await sequelize.sync({ alter: true });
     await dropDuplicateUniqueKeys();
     await migrateLegacyTables();
+    await migrateConnectionAccess();
     await ensureSessionTable();
     console.log("Database synchronized");
 

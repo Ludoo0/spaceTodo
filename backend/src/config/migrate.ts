@@ -1,5 +1,10 @@
 import { QueryTypes } from "sequelize";
-import { Item, sequelize } from "@/config/db.ts";
+import {
+  Item,
+  McpClientAccess,
+  McpConnection,
+  sequelize,
+} from "@/config/db.ts";
 
 interface LegacyTodo {
   id: string;
@@ -141,5 +146,33 @@ export async function dropDuplicateUniqueKeys(): Promise<void> {
   }
   if (duplicates.length > 0) {
     console.log(`Removed ${duplicates.length} duplicate unique constraints`);
+  }
+}
+
+/**
+ * Gives connections made by a version without access rights an entry. They
+ * keep access to everything, unless there already are rights for the same client: after a
+ * rollback to an older version and a new update, those still apply.
+ * Runs before the server accepts requests.
+ */
+export async function migrateConnectionAccess(): Promise<void> {
+  const count = await sequelize.transaction(async (transaction) => {
+    const connections = await McpConnection.findAll({
+      where: { accessId: null },
+      transaction,
+    });
+    for (const connection of connections) {
+      const { userId, clientHash, clientName, scope } = connection;
+      const [access] = await McpClientAccess.findOrCreate({
+        where: { userId, clientHash },
+        defaults: { userId, clientHash, clientName, scope, mode: "all" },
+        transaction,
+      });
+      await connection.update({ accessId: access.id }, { transaction });
+    }
+    return connections.length;
+  });
+  if (count > 0) {
+    console.log(`Migration: added access rights to ${count} MCP connections`);
   }
 }

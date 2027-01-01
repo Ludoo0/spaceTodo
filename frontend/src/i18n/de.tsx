@@ -358,6 +358,27 @@ export const de: Messages = {
     write: "Lesen und ändern",
   },
 
+  access: {
+    legend: "Zugriff auf",
+    modes: {
+      all: "Alle Spaces und den Eingang, auch künftige Spaces",
+      selected: "Nur ausgewählte Spaces",
+    },
+    badge: (mode) => (mode === "all" ? "Alle Spaces" : "Ausgewählte Spaces"),
+    read: "Lesen",
+    write: "Schreiben",
+    switchLabel: (name, right) =>
+      `${name}: ${right === "read" ? "Lesen" : "Schreiben"}`,
+    newSpaces:
+      "Neue Spaces sieht der Assistent erst, wenn du sie hier einschaltest.",
+    nothing: "Noch nichts ausgewählt: Der Assistent sieht nichts.",
+    readOnlyConnection:
+      "Dieser Assistent darf nur lesen. Damit er schreiben kann, trenne ihn und melde ihn neu an.",
+    edit: "Zugriff",
+    editNamed: (name) => `Zugriff von ${name}`,
+    close: "Schließen",
+  },
+
   connections: {
     title: "KI-Assistenten (MCP)",
     hint: (
@@ -393,6 +414,8 @@ export const de: Messages = {
         wenn du die Anmeldung gerade selbst gestartet hast.
       </>
     ),
+    previous:
+      "Deine Auswahl vom letzten Mal ist schon eingetragen. Bitte prüfe sie.",
     permissions: "Rechte",
     allow: "Erlauben",
     deny: "Ablehnen",

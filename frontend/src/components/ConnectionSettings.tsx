@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/api";
+import ConnectionAccess from "@/components/ConnectionAccess";
 import { getLocale, getT, useT } from "@/i18n";
 import type { McpConnection } from "@/types";
 
@@ -48,6 +49,7 @@ function Snippet({ title, text }: { title: string; text: string }) {
 export default function ConnectionSettings() {
   const t = useT();
   const [connections, setConnections] = useState<McpConnection[] | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const mcpUrl = `${window.location.origin}/mcp`;
@@ -107,6 +109,9 @@ export default function ConnectionSettings() {
                   >
                     {t.scopes[connection.scope]}
                   </span>
+                  <span className="mcp-badge read">
+                    {t.access.badge(connection.access.mode)}
+                  </span>
                 </span>
                 <span className="mcp-meta">
                   {t.connections.meta(
@@ -115,13 +120,39 @@ export default function ConnectionSettings() {
                   )}
                 </span>
               </div>
-              <button
-                type="button"
-                className="btn btn-ghost btn-small btn-danger-text"
-                onClick={() => remove(connection)}
-              >
-                {t.connections.disconnect}
-              </button>
+              <div className="mcp-actions">
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-small"
+                  aria-expanded={editing === connection.id}
+                  aria-label={t.access.editNamed(connection.name)}
+                  onClick={() =>
+                    setEditing(editing === connection.id ? null : connection.id)
+                  }
+                >
+                  {editing === connection.id ? t.access.close : t.access.edit}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-small btn-danger-text"
+                  onClick={() => remove(connection)}
+                >
+                  {t.connections.disconnect}
+                </button>
+              </div>
+              {editing === connection.id && (
+                <ConnectionAccess
+                  connection={connection}
+                  onSaved={(access) =>
+                    setConnections(
+                      (list) =>
+                        list?.map((c) =>
+                          c.id === connection.id ? { ...c, access } : c,
+                        ) ?? null,
+                    )
+                  }
+                />
+              )}
             </li>
           ))}
         </ul>

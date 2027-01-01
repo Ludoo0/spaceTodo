@@ -6,6 +6,7 @@ import type {
   ConnectionRequest,
   Item,
   ItemKind,
+  McpAccess,
   McpConnection,
   McpScope,
   Recurrence,
@@ -273,7 +274,17 @@ export const api = {
       request<ConnectionRequest>(
         `/api/connections/request?request=${encodeURIComponent(token)}`,
       ),
-    decide: (data: { request: string; allow: boolean; scope: McpScope }) =>
+    setAccess: (id: string, access: McpAccess) =>
+      request<McpAccess>(`/api/connections/${id}/access`, {
+        method: "PUT",
+        body: JSON.stringify(access),
+      }),
+    decide: (data: {
+      request: string;
+      allow: boolean;
+      scope: McpScope;
+      access: McpAccess;
+    }) =>
       request<{ redirectTo: string }>("/api/connections/decision", {
         method: "POST",
         body: JSON.stringify(data),

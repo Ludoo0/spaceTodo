@@ -3,11 +3,12 @@ import { Op, type WhereOptions } from "sequelize";
 import { Item, sequelize } from "@/config/db.ts";
 import { requestMessages } from "@/i18n.ts";
 import { requireAuth } from "@/middleware/requireAuth";
+import { fullAccess } from "@/services/access.ts";
 import {
   containsText,
   createItem,
   deleteItem,
-  loadOwnedItem,
+  loadItem,
   ServiceError,
   updateItem,
 } from "@/services/items.ts";
@@ -141,7 +142,7 @@ router.post("/", async (req, res) => {
   if (!parsed.success) return returnValidationError(res, parsed.error);
 
   try {
-    res.status(201).json(await createItem(userId, parsed.data));
+    res.status(201).json(await createItem(fullAccess(userId), parsed.data));
   } catch (err) {
     return sendServiceError(req, res, err);
   }
@@ -151,7 +152,7 @@ router.patch("/:id", async (req, res) => {
   const userId = req.session.userId;
   if (!userId) return res.status(401).json({ error: "unauthenticated" });
 
-  if (!(await loadOwnedItem(userId, req.params.id))) {
+  if (!(await loadItem(fullAccess(userId), req.params.id))) {
     return res
       .status(404)
       .json({ error: requestMessages(req).errors.itemNotFound });
@@ -160,7 +161,11 @@ router.patch("/:id", async (req, res) => {
   if (!parsed.success) return returnValidationError(res, parsed.error);
 
   try {
-    const { item } = await updateItem(userId, req.params.id, parsed.data);
+    const { item } = await updateItem(
+      fullAccess(userId),
+      req.params.id,
+      parsed.data,
+    );
     res.json(item);
   } catch (err) {
     return sendServiceError(req, res, err);
@@ -172,7 +177,7 @@ router.delete("/:id", async (req, res) => {
   if (!userId) return res.status(401).json({ error: "unauthenticated" });
 
   try {
-    await deleteItem(userId, req.params.id);
+    await deleteItem(fullAccess(userId), req.params.id);
     res.status(204).end();
   } catch (err) {
     return sendServiceError(req, res, err);

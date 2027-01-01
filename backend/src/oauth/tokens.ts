@@ -9,6 +9,7 @@ import {
   type McpTokenKind,
   sequelize,
 } from "@/config/db.ts";
+import { type AccessSettings, saveAccess } from "@/services/access.ts";
 
 // Access tokens are short-lived, refresh tokens are replaced on every use.
 // Only SHA-256 hashes are stored. Prefixes make leaked tokens easy to spot.
@@ -83,14 +84,17 @@ export async function createConnection(data: {
   clientHash: string;
   clientName: string;
   scope: McpScope;
+  access: AccessSettings;
 }): Promise<OAuthTokens> {
+  const { access: settings, ...client } = data;
   const tokens = await sequelize.transaction(async (transaction) => {
     await McpConnection.destroy({
       where: { userId: data.userId, clientHash: data.clientHash },
       transaction,
     });
+    const access = await saveAccess(client, settings, transaction);
     const connection = await McpConnection.create(
-      { id: uuidv4(), ...data },
+      { id: uuidv4(), ...client, accessId: access.id },
       { transaction },
     );
     return issueTokens(connection, transaction);
