@@ -362,11 +362,135 @@ PushSubscription.init(
   },
 );
 
-// McpConnection Model: an AI assistant the user has signed in to the MCP
-// server (OAuth). Deleting it also deletes its tokens and ends the access.
+// Scopes of the MCP server; "write" includes reading
 export const MCP_SCOPES = ["read", "write"] as const;
 export type McpScope = (typeof MCP_SCOPES)[number];
 
+// McpClientAccess Model: which spaces an AI assistant may read and change.
+// Belongs to the user and the client and outlives the connection, so that
+// signing in again does not lift the limits.
+export const ACCESS_MODES = ["all", "selected"] as const;
+export type AccessMode = (typeof ACCESS_MODES)[number];
+
+export class McpClientAccess extends Model {
+  declare id: string;
+  declare userId: string;
+  /** SHA-256 hash of the OAuth client id */
+  declare clientHash: string;
+  declare clientName: string;
+  /** Scope granted last, suggested again on the next sign-in */
+  declare scope: McpScope;
+  /** "all" includes future spaces; "selected" only those in McpSpaceAccess */
+  declare mode: AccessMode;
+  declare inboxRead: boolean;
+  declare inboxWrite: boolean;
+  declare updatedAt: Date;
+  declare spaces?: McpSpaceAccess[];
+}
+
+McpClientAccess.init(
+  {
+    id: {
+      type: DataTypes.UUID,
+      primaryKey: true,
+      allowNull: false,
+      defaultValue: DataTypes.UUIDV4,
+    },
+    userId: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      references: { model: User, key: "id" },
+      onDelete: "CASCADE",
+      onUpdate: "CASCADE",
+    },
+    clientHash: { type: DataTypes.STRING(64), allowNull: false },
+    clientName: { type: DataTypes.STRING(200), allowNull: false },
+    scope: {
+      type: DataTypes.STRING(10),
+      allowNull: false,
+      validate: { isIn: [MCP_SCOPES as unknown as string[]] },
+    },
+    mode: {
+      type: DataTypes.STRING(10),
+      allowNull: false,
+      defaultValue: "selected",
+      validate: { isIn: [ACCESS_MODES as unknown as string[]] },
+    },
+    inboxRead: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    inboxWrite: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
+    },
+  },
+  {
+    sequelize,
+    modelName: "McpClientAccess",
+    tableName: "McpClientAccess",
+    timestamps: false,
+    indexes: [
+      {
+        unique: true,
+        fields: ["userId", "clientHash"],
+        name: "McpClientAccess_userId_clientHash_key",
+      },
+    ],
+  },
+);
+
+// McpSpaceAccess Model: rights for one space in the mode "selected". A space
+// without a row is not accessible.
+export class McpSpaceAccess extends Model {
+  declare accessId: string;
+  declare spaceId: string;
+  declare canRead: boolean;
+  declare canWrite: boolean;
+}
+
+McpSpaceAccess.init(
+  {
+    accessId: {
+      type: DataTypes.UUID,
+      primaryKey: true,
+      allowNull: false,
+      references: { model: McpClientAccess, key: "id" },
+      onDelete: "CASCADE",
+      onUpdate: "CASCADE",
+    },
+    spaceId: {
+      type: DataTypes.STRING,
+      primaryKey: true,
+      allowNull: false,
+      references: { model: Space, key: "id" },
+      onDelete: "CASCADE",
+      onUpdate: "CASCADE",
+    },
+    canRead: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    canWrite: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+  },
+  {
+    sequelize,
+    modelName: "McpSpaceAccess",
+    tableName: "McpSpaceAccess",
+    timestamps: false,
+  },
+);
+
+// McpConnection Model: an AI assistant the user has signed in to the MCP
+// server (OAuth). Deleting it also deletes its tokens and ends the access.
 export class McpConnection extends Model {
   declare id: string;
   declare userId: string;
@@ -375,8 +499,15 @@ export class McpConnection extends Model {
   /** Name the client gave itself, e.g. "Claude Code" */
   declare clientName: string;
   declare scope: McpScope;
+  /**
+   * What the client may access. Only null for connections made by a version
+   * without access rights; migrateConnectionAccess fills it in on startup.
+   * Null means no access.
+   */
+  declare accessId: string | null;
   declare createdAt: Date;
   declare lastUsedAt: Date | null;
+  declare access?: McpClientAccess | null;
 }
 
 McpConnection.init(
@@ -395,6 +526,13 @@ McpConnection.init(
       type: DataTypes.STRING(10),
       allowNull: false,
       validate: { isIn: [MCP_SCOPES as unknown as string[]] },
+    },
+    accessId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: { model: McpClientAccess, key: "id" },
+      onDelete: "CASCADE",
+      onUpdate: "CASCADE",
     },
     createdAt: {
       type: DataTypes.DATE,
@@ -475,4 +613,22 @@ McpConnection.hasMany(McpToken, { foreignKey: "connectionId", as: "tokens" });
 McpToken.belongsTo(McpConnection, {
   foreignKey: "connectionId",
   as: "connection",
+});
+
+McpClientAccess.hasMany(McpSpaceAccess, {
+  foreignKey: "accessId",
+  as: "spaces",
+});
+McpSpaceAccess.belongsTo(McpClientAccess, {
+  foreignKey: "accessId",
+  as: "access",
+});
+
+McpClientAccess.hasMany(McpConnection, {
+  foreignKey: "accessId",
+  as: "connections",
+});
+McpConnection.belongsTo(McpClientAccess, {
+  foreignKey: "accessId",
+  as: "access",
 });

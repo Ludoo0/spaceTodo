@@ -79,7 +79,11 @@ export function createMcpRouter(options: {
     try {
       // A fresh server and transport per request (stateless mode) keeps
       // requests of different users and clients strictly apart.
-      const server = createMcpServer({ userId, scope });
+      const server = createMcpServer({
+        userId,
+        connectionId: auth.clientId,
+        scope,
+      });
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,

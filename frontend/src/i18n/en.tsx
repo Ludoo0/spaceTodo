@@ -341,6 +341,28 @@ export const en = {
     write: "Read and change",
   },
 
+  access: {
+    legend: "Access to",
+    modes: {
+      all: "All spaces and the inbox, including future spaces",
+      selected: "Only selected spaces",
+    },
+    badge: (mode: "all" | "selected"): string =>
+      mode === "all" ? "All spaces" : "Selected spaces",
+    read: "Read",
+    write: "Write",
+    switchLabel: (name: string, right: "read" | "write") =>
+      `${name}: ${right === "read" ? "read" : "write"}`,
+    newSpaces:
+      "New spaces stay hidden from the assistant until you turn them on here.",
+    nothing: "Nothing selected yet: the assistant can’t see anything.",
+    readOnlyConnection:
+      "You allowed this assistant to read only. To let it write, disconnect it and sign in again.",
+    edit: "Access",
+    editNamed: (name: string) => `Access of ${name}`,
+    close: "Close",
+  },
+
   connections: {
     title: "AI assistants (MCP)",
     hint: (
@@ -376,6 +398,8 @@ export const en = {
         you just started the sign-in yourself.
       </>
     ),
+    previous:
+      "Your choice from the last time is already filled in. Please check it.",
     permissions: "Permissions",
     allow: "Allow",
     deny: "Deny",

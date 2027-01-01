@@ -95,6 +95,7 @@ export function createOAuthProvider(
         clientHash: grant.request.clientHash,
         clientName: grant.request.clientName,
         scope: grant.scope,
+        access: grant.access,
       });
     },
 

@@ -1,8 +1,9 @@
-import { Op, type WhereOptions } from "sequelize";
+import { Op, type Transaction, type WhereOptions } from "sequelize";
 import { v4 as uuidv4 } from "uuid";
 import type { z } from "zod";
 import { Item, type ItemKind, Space, sequelize, User } from "@/config/db.ts";
 import { type ErrorKey, messages } from "@/i18n.ts";
+import type { Access } from "@/services/access.ts";
 import {
   localDate,
   nextDueDate,
@@ -12,6 +13,7 @@ import type { createItemSchema } from "@/validation/schemas.ts";
 
 // Item logic shared by the REST routes and the MCP server, so both paths
 // apply the same rules (ownership, inbox has no space, due time needs a date).
+// `access` says whose data it is and what the caller may see and change.
 
 /**
  * An expected failure with an HTTP status. The key selects the translated
@@ -53,24 +55,46 @@ export function containsText(text: string): WhereOptions {
   };
 }
 
-export async function loadOwnedSpace(userId: string, spaceId: string) {
-  return Space.findOne({ where: { id: spaceId, ownerId: userId } });
+/** Loads an item the caller may see; everything else counts as missing. */
+export async function loadItem(
+  access: Access,
+  itemId: string,
+  transaction?: Transaction,
+) {
+  return Item.findOne({
+    where: access.itemWhere({ id: itemId }),
+    // Nobody may move the item between the check and the change
+    ...(transaction ? { transaction, lock: transaction.LOCK.UPDATE } : {}),
+  });
 }
 
-export async function loadOwnedItem(userId: string, itemId: string) {
-  return Item.findOne({ where: { id: itemId, ownerId: userId } });
+/** Checks that the caller may put items into this space (null = inbox). */
+async function checkTarget(
+  access: Access,
+  spaceId: string | null,
+  transaction?: Transaction,
+) {
+  if (spaceId !== null) {
+    const space = await Space.findOne({
+      where: access.spaceWhere({ id: spaceId }),
+      transaction,
+    });
+    if (!space) throw new ServiceError(404, "spaceNotFound");
+  }
+  access.assertWrite(spaceId);
 }
 
 async function nextPosition(
   ownerId: string,
   spaceId: string | null,
   kind: ItemKind,
+  transaction?: Transaction,
 ) {
-  return Item.count({ where: { ownerId, spaceId, kind } });
+  return Item.count({ where: { ownerId, spaceId, kind }, transaction });
 }
 
 export async function createItem(
-  userId: string,
+  access: Access,
   input: CreateItemInput & { priority?: boolean },
 ) {
   const { title, body, kind } = input;
@@ -83,24 +107,28 @@ export async function createItem(
   let spaceId: string | null = null;
   if (kind !== "inbox") {
     if (!input.spaceId) throw new ServiceError(400, "spaceMissing");
-    const space = await loadOwnedSpace(userId, input.spaceId);
-    if (!space) throw new ServiceError(404, "spaceNotFound");
-    spaceId = space.id;
+    spaceId = input.spaceId;
   }
 
-  return Item.create({
-    id: uuidv4(),
-    ownerId: userId,
-    spaceId,
-    kind,
-    title,
-    body: body ?? null,
-    link: input.link ?? null,
-    dueDate,
-    dueTime,
-    recurrence,
-    priority: input.priority ?? false,
-    position: await nextPosition(userId, spaceId, kind),
+  return sequelize.transaction(async (transaction) => {
+    await checkTarget(await access.locked(transaction), spaceId, transaction);
+    return Item.create(
+      {
+        id: uuidv4(),
+        ownerId: access.userId,
+        spaceId,
+        kind,
+        title,
+        body: body ?? null,
+        link: input.link ?? null,
+        dueDate,
+        dueTime,
+        recurrence,
+        priority: input.priority ?? false,
+        position: await nextPosition(access.userId, spaceId, kind, transaction),
+      },
+      { transaction },
+    );
   });
 }
 
@@ -108,14 +136,30 @@ export async function createItem(
  * Updates an item. Ticking off a recurring task also creates the next one
  * (returned as `next`); the finished task keeps no rule, so unticking and
  * ticking it again does not create a second copy.
+ *
+ * Moving needs write access to both places. The next occurrence is created
+ * where the finished task ends up, so it is covered by the same check.
  */
 export async function updateItem(
-  userId: string,
+  access: Access,
   itemId: string,
   input: UpdateItemInput,
 ): Promise<{ item: Item; next: Item | null }> {
-  const item = await loadOwnedItem(userId, itemId);
+  return sequelize.transaction(async (transaction) =>
+    applyUpdate(await access.locked(transaction), itemId, input, transaction),
+  );
+}
+
+async function applyUpdate(
+  access: Access,
+  itemId: string,
+  input: UpdateItemInput,
+  transaction: Transaction,
+): Promise<{ item: Item; next: Item | null }> {
+  const { userId } = access;
+  const item = await loadItem(access, itemId, transaction);
   if (!item) throw new ServiceError(404, "itemNotFound");
+  access.assertWrite(item.spaceId);
   const { title, body, done, priority, position } = input;
 
   const kind = input.kind ?? item.kind;
@@ -123,12 +167,11 @@ export async function updateItem(
 
   if (kind === "inbox") {
     spaceId = null;
-  } else {
-    if (!spaceId) throw new ServiceError(400, "spaceMissing");
-    if (spaceId !== item.spaceId) {
-      const space = await loadOwnedSpace(userId, spaceId);
-      if (!space) throw new ServiceError(404, "spaceNotFound");
-    }
+  } else if (!spaceId) {
+    throw new ServiceError(400, "spaceMissing");
+  }
+  if (spaceId !== item.spaceId) {
+    await checkTarget(access, spaceId, transaction);
   }
 
   const moved = kind !== item.kind || spaceId !== item.spaceId;
@@ -167,45 +210,56 @@ export async function updateItem(
     ...(position !== undefined
       ? { position }
       : moved
-        ? { position: await nextPosition(userId, spaceId, kind) }
+        ? { position: await nextPosition(userId, spaceId, kind, transaction) }
         : {}),
     updatedAt: new Date(),
   };
 
+  const updated = await item.update(changes, { transaction });
   if (!completesRecurring || !recurrence || !dueDate) {
-    return { item: await item.update(changes), next: null };
+    return { item: updated, next: null };
   }
 
-  const user = await User.findByPk(userId, { attributes: ["timezone"] });
+  const user = await User.findByPk(userId, {
+    attributes: ["timezone"],
+    transaction,
+  });
   const today = localDate(user?.timezone || "Europe/Berlin");
   const nextDate = nextDueDate(recurrence, dueDate, today);
 
-  return sequelize.transaction(async (transaction) => {
-    const updated = await item.update(changes, { transaction });
-    const next = await Item.create(
-      {
-        id: uuidv4(),
-        ownerId: userId,
-        spaceId: updated.spaceId,
-        kind: "task",
-        title: updated.title,
-        body: updated.body,
-        link: updated.link,
-        dueDate: nextDate,
-        dueTime: updated.dueTime,
-        recurrence,
-        priority: updated.priority,
-        position: updated.position,
-      },
-      { transaction },
-    );
-    return { item: updated, next };
-  });
+  const next = await Item.create(
+    {
+      id: uuidv4(),
+      ownerId: userId,
+      spaceId: updated.spaceId,
+      kind: "task",
+      title: updated.title,
+      body: updated.body,
+      link: updated.link,
+      dueDate: nextDate,
+      dueTime: updated.dueTime,
+      recurrence,
+      priority: updated.priority,
+      position: updated.position,
+    },
+    { transaction },
+  );
+  return { item: updated, next };
 }
 
-export async function deleteItem(userId: string, itemId: string) {
-  const item = await loadOwnedItem(userId, itemId);
-  if (!item) throw new ServiceError(404, "itemNotFound");
-  await item.destroy();
-  return item;
+/** `check` can refuse the item after it was loaded, by throwing. */
+export async function deleteItem(
+  access: Access,
+  itemId: string,
+  check?: (item: Item) => void,
+) {
+  return sequelize.transaction(async (transaction) => {
+    const current = await access.locked(transaction);
+    const item = await loadItem(current, itemId, transaction);
+    if (!item) throw new ServiceError(404, "itemNotFound");
+    current.assertWrite(item.spaceId);
+    check?.(item);
+    await item.destroy({ transaction });
+    return item;
+  });
 }
